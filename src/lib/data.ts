@@ -1,0 +1,225 @@
+import type { AppData, FrictionItem, HaltKey, Settings, StepJournal } from '../types';
+import { FRICTION_DEFAULTS } from '../content/habits';
+import { isValidKey, logicalTodayKey } from './dates';
+
+export function uid(prefix = 'id'): string {
+  const rnd = Math.random().toString(36).slice(2, 8);
+  return `${prefix}_${Date.now().toString(36)}${rnd}`;
+}
+
+export const HALT_KEYS: HaltKey[] = ['hambre', 'enojo', 'soledad', 'cansancio', 'aburrimiento', 'sobreestimulacion'];
+
+export function defaultSettings(): Settings {
+  return {
+    onboarded: false,
+    name: '',
+    theme: 'dark',
+    sound: true,
+    volume: 0.6,
+    reducedMotion: false,
+    hemisphere: 'norte',
+    dayEndsAt: 0,
+    pin: null,
+    lastMilestoneCelebrated: 0,
+  };
+}
+
+export function defaultFriction(): FrictionItem[] {
+  return FRICTION_DEFAULTS.map((f, i) => ({ id: `fr_${i}`, label: f.label, category: f.category, done: false }));
+}
+
+export function emptyStep(): StepJournal {
+  return { status: 'pendiente', entries: [], draft: '' };
+}
+
+export function createInitialData(now: Date = new Date()): AppData {
+  return {
+    version: 1,
+    createdAt: now.toISOString(),
+    journeyStart: logicalTodayKey(0, now),
+    settings: defaultSettings(),
+    days: {},
+    urges: [],
+    relapses: [],
+    plans: [],
+    friction: defaultFriction(),
+    triggers: [],
+    thoughts: [],
+    compass: { values: [], whys: [], letter: '' },
+    steps: {},
+  };
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback);
+const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+const halts = (v: unknown): HaltKey[] => arr<string>(v).filter((h): h is HaltKey => HALT_KEYS.includes(h as HaltKey));
+
+/**
+ * Normaliza datos leídos del disco o importados de una copia, rellenando
+ * cualquier campo ausente. Nunca lanza: si algo no es válido, se reemplaza
+ * por un valor por defecto seguro.
+ */
+export function normalizeData(input: unknown): AppData {
+  const base = createInitialData();
+  if (!isObj(input)) return base;
+  const s = isObj(input.settings) ? input.settings : {};
+  const settings: Settings = {
+    ...base.settings,
+    onboarded: Boolean(s.onboarded),
+    name: str(s.name).slice(0, 60),
+    theme: s.theme === 'light' ? 'light' : 'dark',
+    sound: s.sound !== false,
+    volume: typeof s.volume === 'number' ? Math.min(1, Math.max(0, s.volume)) : base.settings.volume,
+    reducedMotion: Boolean(s.reducedMotion),
+    hemisphere: s.hemisphere === 'sur' ? 'sur' : 'norte',
+    dayEndsAt: typeof s.dayEndsAt === 'number' && s.dayEndsAt >= 0 && s.dayEndsAt <= 5 ? Math.round(s.dayEndsAt) : 0,
+    pin:
+      isObj(s.pin) && typeof s.pin.salt === 'string' && typeof s.pin.hash === 'string'
+        ? { salt: s.pin.salt, hash: s.pin.hash }
+        : null,
+    lastMilestoneCelebrated: typeof s.lastMilestoneCelebrated === 'number' ? s.lastMilestoneCelebrated : 0,
+    lastConfirmedThrough: isValidKey(s.lastConfirmedThrough) ? s.lastConfirmedThrough : undefined,
+  };
+
+  const days: AppData['days'] = {};
+  if (isObj(input.days)) {
+    for (const [k, v] of Object.entries(input.days)) {
+      if (!isValidKey(k) || !isObj(v)) continue;
+      const rec: AppData['days'][string] = { date: k };
+      if (isObj(v.morning)) {
+        rec.morning = {
+          at: str(v.morning.at, new Date().toISOString()),
+          committed: Boolean(v.morning.committed),
+          halt: halts(v.morning.halt),
+          intention: str(v.morning.intention),
+        };
+      }
+      if (isObj(v.evening)) {
+        rec.evening = {
+          at: str(v.evening.at, new Date().toISOString()),
+          clean: v.evening.clean !== false,
+          wentWell: str(v.evening.wentWell),
+          trigger: str(v.evening.trigger),
+          hadTrigger: Boolean(v.evening.hadTrigger),
+          gratitude: str(v.evening.gratitude),
+        };
+      }
+      if (v.confirmedClean) rec.confirmedClean = true;
+      days[k] = rec;
+    }
+  }
+
+  const steps: AppData['steps'] = {};
+  if (isObj(input.steps)) {
+    for (const [k, v] of Object.entries(input.steps)) {
+      if (!isObj(v)) continue;
+      steps[k] = {
+        status: v.status === 'en-proceso' || v.status === 'integrado' ? v.status : 'pendiente',
+        entries: arr<Record<string, unknown>>(v.entries)
+          .filter(isObj)
+          .map((e) => ({ id: str(e.id, uid('e')), at: str(e.at, new Date().toISOString()), text: str(e.text) })),
+        draft: str(v.draft),
+        updatedAt: typeof v.updatedAt === 'string' ? v.updatedAt : undefined,
+      };
+    }
+  }
+
+  const compass = isObj(input.compass) ? input.compass : {};
+
+  return {
+    version: 1,
+    createdAt: str(input.createdAt, base.createdAt),
+    journeyStart: isValidKey(input.journeyStart) ? input.journeyStart : base.journeyStart,
+    settings,
+    days,
+    urges: arr<Record<string, unknown>>(input.urges)
+      .filter(isObj)
+      .map((u) => ({
+        id: str(u.id, uid('u')),
+        at: str(u.at, new Date().toISOString()),
+        halt: halts(u.halt),
+        intensityBefore: typeof u.intensityBefore === 'number' ? u.intensityBefore : undefined,
+        intensityAfter: typeof u.intensityAfter === 'number' ? u.intensityAfter : undefined,
+        action: typeof u.action === 'string' ? u.action : undefined,
+        outcome: u.outcome === 'caida' || u.outcome === 'incompleto' ? u.outcome : 'surfeado',
+        waves: typeof u.waves === 'number' ? u.waves : 1,
+      })),
+    relapses: arr<Record<string, unknown>>(input.relapses)
+      .filter((r) => isObj(r) && isValidKey(r.date))
+      .map((r) => ({
+        id: str(r.id, uid('r')),
+        date: r.date as string,
+        at: str(r.at, new Date().toISOString()),
+        trigger: str(r.trigger),
+        emotion: arr<string>(r.emotion).filter((x) => typeof x === 'string'),
+        permissionThought: str(r.permissionThought),
+        newBarrier: str(r.newBarrier),
+        selfCompassionDone: Boolean(r.selfCompassionDone),
+        protocolCompleted: Boolean(r.protocolCompleted),
+        completedAt: typeof r.completedAt === 'string' ? r.completedAt : undefined,
+      })),
+    plans: arr<Record<string, unknown>>(input.plans)
+      .filter(isObj)
+      .map((p) => ({
+        id: str(p.id, uid('p')),
+        when: arr<string>(p.when).filter((x) => typeof x === 'string'),
+        ifText: str(p.ifText),
+        thenText: str(p.thenText),
+        halt: halts(p.halt),
+        active: p.active !== false,
+        createdAt: str(p.createdAt, new Date().toISOString()),
+        usedCount: typeof p.usedCount === 'number' ? p.usedCount : 0,
+      })),
+    friction: Array.isArray(input.friction)
+      ? arr<Record<string, unknown>>(input.friction)
+          .filter(isObj)
+          .map((f) => ({
+            id: str(f.id, uid('fr')),
+            label: str(f.label),
+            category: (['digital', 'fisico', 'social', 'rutina'].includes(str(f.category))
+              ? f.category
+              : 'rutina') as FrictionItem['category'],
+            done: Boolean(f.done),
+            custom: Boolean(f.custom),
+            doneAt: typeof f.doneAt === 'string' ? f.doneAt : undefined,
+          }))
+          .filter((f) => f.label)
+      : base.friction,
+    triggers: arr<Record<string, unknown>>(input.triggers)
+      .filter(isObj)
+      .map((t) => ({
+        id: str(t.id, uid('t')),
+        at: str(t.at, new Date().toISOString()),
+        place: str(t.place),
+        device: str(t.device),
+        halt: halts(t.halt),
+        craving: str(t.craving),
+        response: (['surfee', 'cedi', 'distraje', 'otro'].includes(str(t.response)) ? t.response : 'otro') as
+          | 'surfee'
+          | 'cedi'
+          | 'distraje'
+          | 'otro',
+        note: str(t.note),
+        source: (['laboratorio', 'noche', 'caida'].includes(str(t.source)) ? t.source : 'laboratorio') as
+          | 'laboratorio'
+          | 'noche'
+          | 'caida',
+      })),
+    thoughts: arr<Record<string, unknown>>(input.thoughts)
+      .filter(isObj)
+      .map((t) => ({
+        id: str(t.id, uid('th')),
+        text: str(t.text),
+        createdAt: str(t.createdAt, new Date().toISOString()),
+        defusedCount: typeof t.defusedCount === 'number' ? t.defusedCount : 0,
+      }))
+      .filter((t) => t.text),
+    compass: {
+      values: arr<string>(compass.values).filter((x) => typeof x === 'string'),
+      whys: arr<string>(compass.whys).filter((x) => typeof x === 'string' && x.trim()),
+      letter: str(compass.letter),
+    },
+    steps,
+  };
+}

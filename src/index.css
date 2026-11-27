@@ -1,0 +1,390 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Paleta orgánica: valores RGB para poder usar opacidades de Tailwind */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: 14 23 18;
+  --surface: 21 34 27;
+  --surface-2: 29 45 36;
+  --line: 45 66 53;
+  --ink: 233 240 230;
+  --muted: 170 188 172;
+  --faint: 118 138 122;
+  --moss: 126 200 151;
+  --moss-deep: 63 132 92;
+  --earth: 222 168 110;
+  --sky: 140 190 220;
+  --sos: 236 150 108;
+  --sos-ink: 38 20 12;
+  --mist: 200 210 215;
+  --chart-neutral: 86 105 94;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: 242 238 228;
+  --surface: 251 248 241;
+  --surface-2: 235 229 215;
+  --line: 214 205 186;
+  --ink: 31 45 36;
+  --muted: 86 104 92;
+  --faint: 130 142 128;
+  --moss: 46 122 80;
+  --moss-deep: 36 96 63;
+  --earth: 160 98 45;
+  --sky: 60 120 160;
+  --sos: 205 98 62;
+  --sos-ink: 255 248 240;
+  --mist: 120 130 135;
+  --chart-neutral: 169 165 150;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+  font-family: 'Nunito Variable', 'Segoe UI', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable] {
+  user-select: text;
+}
+
+::selection {
+  background: rgb(var(--moss) / 0.35);
+}
+
+@layer base {
+  *:focus-visible {
+    outline: 3px solid rgb(var(--moss) / 0.7);
+    outline-offset: 2px;
+  }
+  [role='dialog']:focus-visible {
+    outline: none;
+  }
+}
+
+/* Barra de desplazamiento discreta */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--line));
+  border-radius: 10px;
+  border: 2px solid rgb(var(--bg));
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line/70 bg-surface shadow-soft;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition
+      duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-moss text-bg hover:brightness-110;
+  }
+  .btn-soft {
+    @apply btn border border-line bg-surface2 text-ink hover:border-moss/60 hover:bg-surface2/80;
+  }
+  .btn-ghost {
+    @apply btn px-3 py-2 text-muted hover:bg-surface2 hover:text-ink;
+  }
+  .btn-sos {
+    @apply btn bg-sos text-sosink hover:brightness-110;
+  }
+  .chip {
+    @apply inline-flex cursor-pointer items-center gap-2 rounded-full border border-line bg-surface2 px-4 py-2 text-sm
+      font-semibold text-muted transition duration-150 hover:border-moss/60 hover:text-ink active:scale-[0.97];
+  }
+  .chip-on {
+    @apply border-moss bg-moss/15 text-ink shadow-glow;
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-surface2/60 px-4 py-3 text-ink placeholder:text-faint
+      focus:border-moss/70 focus:outline-none focus:ring-2 focus:ring-moss/25;
+  }
+  .label {
+    @apply text-xs font-bold uppercase tracking-[0.14em] text-faint;
+  }
+  .h-title {
+    @apply text-2xl font-extrabold tracking-tight text-ink;
+  }
+}
+
+/* ---------- Animaciones del bosque (solo transform/opacity: 60 fps) ---------- */
+.sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sway 7s ease-in-out infinite;
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-0.9deg);
+  }
+  50% {
+    transform: rotate(0.9deg);
+  }
+}
+
+.drift {
+  animation: drift 90s linear infinite;
+}
+@keyframes drift {
+  from {
+    transform: translateX(-260px);
+  }
+  to {
+    transform: translateX(1860px);
+  }
+}
+
+.bird {
+  animation: fly 38s linear infinite;
+}
+@keyframes fly {
+  0% {
+    transform: translate(-120px, 0);
+  }
+  50% {
+    transform: translate(900px, -40px);
+  }
+  100% {
+    transform: translate(1800px, 10px);
+  }
+}
+.wing {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: flap 0.9s ease-in-out infinite;
+}
+@keyframes flap {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.35);
+  }
+}
+
+.firefly {
+  animation: glow 4s ease-in-out infinite, wander 11s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes wander {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(14px, -10px);
+  }
+  100% {
+    transform: translate(-10px, 6px);
+  }
+}
+
+.butterfly {
+  animation: wander 6s ease-in-out infinite alternate;
+}
+
+.twinkle {
+  animation: glow 5s ease-in-out infinite;
+}
+
+.water-shimmer {
+  animation: shimmer 5s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.flow {
+  stroke-dasharray: 14 22;
+  animation: flow 2.8s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -72;
+  }
+}
+
+.fall {
+  animation: fall 12s linear infinite;
+}
+@keyframes fall {
+  0% {
+    transform: translate(0, -40px) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-80px, 760px) rotate(340deg);
+    opacity: 0;
+  }
+}
+
+.rain {
+  animation: rain 0.9s linear infinite;
+}
+@keyframes rain {
+  from {
+    transform: translate(0, -60px);
+  }
+  to {
+    transform: translate(-30px, 760px);
+  }
+}
+
+.fog-drift {
+  animation: fogdrift 26s ease-in-out infinite alternate;
+}
+@keyframes fogdrift {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(60px);
+  }
+}
+
+.aurora {
+  animation: aurora 14s ease-in-out infinite alternate;
+}
+@keyframes aurora {
+  from {
+    opacity: 0.35;
+    transform: translateX(-30px) skewX(-4deg);
+  }
+  to {
+    opacity: 0.8;
+    transform: translateX(30px) skewX(4deg);
+  }
+}
+
+.seed-pulse {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: seedpulse 3.2s ease-in-out infinite;
+}
+@keyframes seedpulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+.grow-in {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: growin 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes growin {
+  from {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.tree-hit {
+  cursor: pointer;
+}
+.tree-hit:hover > g {
+  filter: brightness(1.18);
+}
+
+.fog-layer {
+  transition: opacity 2.4s ease;
+}
+
+/* ---------- Partículas de recompensa ---------- */
+.particle {
+  position: absolute;
+  pointer-events: none;
+  animation: burst 1.6s cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+}
+@keyframes burst {
+  0% {
+    transform: translate(0, 0) scale(0.4) rotate(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+
+/* Ola del surf del impulso */
+.wave-move {
+  animation: wavemove 6s linear infinite;
+}
+@keyframes wavemove {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-400px);
+  }
+}
+
+/* Movimiento reducido: respeta la preferencia del usuario */
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+[data-motion='reduced'] .breath-circle {
+  transition-duration: 1s !important;
+}
