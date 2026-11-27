@@ -62,6 +62,19 @@ function createWindow() {
     },
   });
 
+  // Versión portable: al anclar a la barra de tareas, apuntar al .exe real
+  // (no a la copia temporal que se borra al cerrar).
+  const portableExe = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (process.platform === 'win32' && portableExe) {
+    mainWindow.setAppDetails({
+      appId: 'app.bosquesereno.desktop',
+      relaunchCommand: `"${portableExe}"`,
+      relaunchDisplayName: 'Bosque Sereno',
+      appIconPath: portableExe,
+      appIconIndex: 0,
+    });
+  }
+
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show();
   });
