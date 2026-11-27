@@ -18,7 +18,8 @@
     "start": "electron .",
     "icon": "node scripts/make-icon.mjs",
     "dist:win": "npm run build && electron-builder --win nsis portable --x64",
-    "dist:dir": "npm run build && electron-builder --dir"
+    "dist:dir": "npm run build && electron-builder --dir",
+    "dist:win:sin-wine": "npm run build && electron-builder --win dir portable --x64 && makensis -V2 -DVERSION=1.0.0 build/installer.nsi"
   },
   "build": {
     "appId": "app.bosquesereno.desktop",
@@ -66,15 +67,16 @@
         "from": "build/icon.png",
         "to": "icon.png"
       }
+    ],
+    "publish": null,
+    "electronLanguages": [
+      "es",
+      "es-419",
+      "en-US"
     ]
   },
-  "dependencies": {
-    "@fontsource-variable/nunito": "^5.3.0",
-    "lucide-react": "1.70",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
   "devDependencies": {
+    "@fontsource-variable/nunito": "^5.3.0",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -84,7 +86,10 @@
     "cross-env": "^7.0.3",
     "electron": "^45.2.3",
     "electron-builder": "^26.17.0",
+    "lucide-react": "1.70",
     "postcss": "^8.5.33",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwindcss": "^3.4.19",
     "typescript": "5.9",
     "vite": "^6.4.6",

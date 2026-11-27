@@ -29,6 +29,7 @@ export function Settings() {
   const [exportOpen, setExportOpen] = useState(false);
   const [importPassOpen, setImportPassOpen] = useState(false);
   const [importPass, setImportPass] = useState('');
+  const [importError, setImportError] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetText, setResetText] = useState('');
@@ -71,9 +72,11 @@ export function Settings() {
       return;
     }
     if (res.status === 'wrong-password') {
-      setMsg('Contraseña incorrecta. Inténtalo de nuevo.');
+      setImportError(true);
+      setImportPass('');
       return;
     }
+    setImportError(false);
     setImportPassOpen(false);
     setImportPass('');
     if (res.status === 'ok' && res.json) applyImport(res.json);
@@ -252,6 +255,8 @@ export function Settings() {
         open={importPassOpen}
         onClose={() => {
           setImportPassOpen(false);
+          setImportPass('');
+          setImportError(false);
           void bridge.cancelImport();
         }}
         labelledBy="imp-title"
@@ -264,10 +269,14 @@ export function Settings() {
           type="password"
           className="field mt-4"
           value={importPass}
-          onChange={(e) => setImportPass(e.target.value)}
+          onChange={(e) => {
+            setImportError(false);
+            setImportPass(e.target.value);
+          }}
           onKeyDown={(e) => e.key === 'Enter' && importPass && doImport(importPass)}
           autoFocus
         />
+        {importError && <p className="mt-2 text-sm text-sos">Contraseña incorrecta. Inténtalo de nuevo.</p>}
         <button className="btn-primary mt-4 w-full" disabled={!importPass} onClick={() => doImport(importPass)}>
           Abrir copia
         </button>
