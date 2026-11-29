@@ -3,6 +3,7 @@ import { promises as fsp, existsSync } from 'fs';
 import path from 'path';
 import { LocalStore } from './storage';
 import { decryptText, encryptText, hashPin, isEncryptedPayload, verifyPin } from './crypto';
+import { registerSyncIpc } from './sync';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 const isDev = Boolean(DEV_URL);
@@ -216,6 +217,7 @@ if (gotLock) {
     store = new LocalStore(app.getPath('userData'));
     lockDownNetwork();
     registerIpc();
+    registerSyncIpc(app.getPath('userData'), () => mainWindow);
     createWindow();
 
     app.on('activate', () => {

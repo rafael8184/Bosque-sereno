@@ -16,4 +16,14 @@ contextBridge.exposeInMainWorld('bosque', {
   cancelImport: () => ipcRenderer.invoke('backup:cancelImport'),
   hashPin: (pin: string) => ipcRenderer.invoke('pin:hash', pin),
   verifyPin: (pin: string, salt: string, hash: string) => ipcRenderer.invoke('pin:verify', pin, salt, hash),
+  sync: {
+    status: () => ipcRenderer.invoke('sync:status'),
+    findDrive: () => ipcRenderer.invoke('sync:findDrive'),
+    chooseFolder: () => ipcRenderer.invoke('sync:chooseFolder'),
+    setPassword: (pw: string) => ipcRenderer.invoke('sync:setPassword', pw),
+    getPassword: () => ipcRenderer.invoke('sync:getPassword'),
+    read: () => ipcRenderer.invoke('sync:read'),
+    write: (content: string) => ipcRenderer.invoke('sync:write', content),
+    disable: () => ipcRenderer.invoke('sync:disable'),
+  },
 });

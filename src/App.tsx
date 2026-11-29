@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { AppLoader, StoreProvider, useStore } from './store';
 import { RewardProvider } from './components/Rewards';
-import { Sidebar, Logo } from './components/Sidebar';
+import { Sidebar, Logo, MobileNav } from './components/Sidebar';
 import { Modal } from './components/ui';
 import { TreeIcon } from './components/forest/Trees';
 import { Dashboard } from './screens/Dashboard';
@@ -117,13 +117,20 @@ function Shell() {
     return () => window.removeEventListener('keydown', onKey);
   }, [openSOS, unlocked, data.settings.onboarded]);
 
+  // Al cambiar de sección, empezar desde arriba
+  useEffect(() => {
+    document.getElementById('contenido')?.scrollTo({ top: 0 });
+  }, [screen]);
+
   if (!unlocked) return <LockScreen onUnlock={() => setUnlocked(true)} />;
   if (!data.settings.onboarded) return <Onboarding />;
 
   return (
     <div className="flex h-full">
-      <Sidebar />
-      <main className="relative flex-1 overflow-y-auto px-8 py-7" id="contenido">
+      <div className="hidden md:flex">
+        <Sidebar />
+      </div>
+      <main className="safe-top relative flex-1 overflow-y-auto px-4 pb-32 md:px-8 md:py-7 md:pb-7" id="contenido">
         <div key={screen} className="animate-fade-in">
           {screen === 'bosque' && <Dashboard />}
           {screen === 'ritual' && <Ritual />}
@@ -138,6 +145,7 @@ function Shell() {
           </div>
         )}
       </main>
+      <MobileNav />
       {sosOpen && <SOS />}
       {relapseOpen && <Relapse />}
       <MilestoneCelebration />

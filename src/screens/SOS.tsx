@@ -67,8 +67,8 @@ function Breathing({ onDone }: { onDone: () => void }) {
   return (
     <div className="flex flex-col items-center">
       <div className="label !text-white/60">Paso 1 · Regulación (60 segundos)</div>
-      <h2 className="mt-2 text-3xl font-extrabold text-white">Estás a salvo. Esta ola va a pasar.</h2>
-      <div className="relative my-10 grid h-[360px] w-[360px] place-items-center">
+      <h2 className="mt-2 text-2xl font-extrabold text-white md:text-3xl">Estás a salvo. Esta ola va a pasar.</h2>
+      <div className="relative my-8 grid h-[300px] w-[300px] place-items-center sm:my-10 sm:h-[360px] sm:w-[360px]">
         <svg className="absolute inset-0" viewBox="0 0 360 360">
           <circle cx="180" cy="180" r="160" stroke="rgb(255 255 255 / 0.1)" strokeWidth="6" fill="none" />
           <circle
@@ -86,7 +86,7 @@ function Breathing({ onDone }: { onDone: () => void }) {
           />
         </svg>
         <div
-          className="breath-circle absolute h-[280px] w-[280px] rounded-full"
+          className="breath-circle absolute h-[234px] w-[234px] rounded-full sm:h-[280px] sm:w-[280px]"
           style={{
             transform: `scale(${ph.scale})`,
             transition: `transform ${ph.dur}s ${idx === 2 ? 'cubic-bezier(.3,.1,.3,1)' : 'ease-in-out'}`,
@@ -149,7 +149,7 @@ function Wave({ startedAt, total, reduced }: { startedAt: number; total: number;
     return () => cancelAnimationFrame(raf);
   }, [startedAt, total, reduced]);
   return (
-    <svg viewBox="0 0 900 260" preserveAspectRatio="none" className="h-[240px] w-full" aria-hidden>
+    <svg viewBox="0 0 900 260" preserveAspectRatio="xMidYMid slice" className="h-[240px] w-full" aria-hidden>
       <defs>
         <linearGradient id="sosWave" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#7cc6e8" />
@@ -195,7 +195,7 @@ function Surf({
   return (
     <div className="flex w-full max-w-4xl flex-col items-center">
       <div className="label !text-white/60">Paso 2 · Surfear la ola (3 minutos){wave > 1 ? ` · ola ${wave}` : ''}</div>
-      <h2 className="mt-2 text-center text-3xl font-extrabold text-white">No luches contra la ola. Obsérvala subir… y bajar.</h2>
+      <h2 className="mt-2 text-center text-2xl font-extrabold text-white md:text-3xl">No luches contra la ola. Obsérvala subir… y bajar.</h2>
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         <span className="mr-2 text-sm font-semibold text-white/70">¿Qué tan fuerte es ahora?</span>
@@ -268,8 +268,8 @@ function NeedCheck({
   return (
     <div className="flex w-full max-w-3xl flex-col items-center">
       <div className="label !text-white/60">Paso 3 · ¿Qué necesita de verdad tu cerebro?</div>
-      <h2 className="mt-2 text-center text-3xl font-extrabold text-white">Escanea rápido: HALT+</h2>
-      <div className="mt-6 grid w-full grid-cols-3 gap-3">
+      <h2 className="mt-2 text-center text-2xl font-extrabold text-white md:text-3xl">Escanea rápido: HALT+</h2>
+      <div className="mt-6 grid w-full grid-cols-2 gap-3 sm:grid-cols-3">
         {HALT.map((h) => {
           const on = halt.includes(h.key);
           return (
@@ -424,7 +424,7 @@ export function SOS() {
       aria-modal="true"
       aria-label="Modo SOS"
     >
-      <div className="flex items-center justify-between px-8 py-5">
+      <div className="safe-top flex items-center justify-between px-4 py-4 md:px-8 md:py-5">
         <div className="flex items-center gap-3 text-white/80">
           {step === 0 ? <Wind size={20} /> : step === 1 ? <Waves size={20} /> : <Compass size={20} />}
           <span className="font-bold">Modo SOS</span>
@@ -434,7 +434,7 @@ export function SOS() {
           <X size={20} /> Salir
         </button>
       </div>
-      <div className="flex flex-1 items-center justify-center px-8 pb-10">
+      <div className="flex flex-1 items-center justify-center px-4 pb-10 md:px-8">
         {step === 0 && <Breathing onDone={() => setStep(1)} />}
         {step === 1 && (
           <Surf

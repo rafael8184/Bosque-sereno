@@ -123,7 +123,7 @@ export function Relapse() {
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-bg/95 backdrop-blur animate-fade-in" role="dialog" aria-modal="true" aria-label="Protocolo de caída">
-      <div className="flex items-center justify-between px-8 py-5">
+      <div className="safe-top flex items-center justify-between px-4 py-4 md:px-8 md:py-5">
         <div className="flex items-center gap-3 text-muted">
           <CloudRain size={20} />
           <span className="font-bold">Protocolo de caída y aprendizaje</span>
@@ -134,8 +134,8 @@ export function Relapse() {
         </button>
       </div>
 
-      <div className="flex flex-1 items-start justify-center px-8 pb-10 pt-4">
-        <div key={step} className="card w-full max-w-2xl p-8 animate-fade-up">
+      <div className="flex flex-1 items-start justify-center px-4 pb-10 pt-2 md:px-8 md:pt-4">
+        <div key={step} className="card w-full max-w-2xl p-5 animate-fade-up md:p-8">
           {step !== 'inicio' && step !== 'compasion' && (
             <button className="btn-ghost -ml-2 mb-4 !px-2" onClick={back}>
               <ArrowLeft size={18} /> Atrás

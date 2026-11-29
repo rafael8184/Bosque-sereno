@@ -195,7 +195,7 @@ export function Stats() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard
           title="Horas de mayor riesgo"
           subtitle={ins.riskWindow ? `Franja más activa: ${fmtH(ins.riskWindow.from)} – ${fmtH(ins.riskWindow.to)}` : 'Impulsos, disparadores y caídas por hora'}
@@ -228,7 +228,7 @@ export function Stats() {
           {hasHalt ? (
             <div className="space-y-2.5">
               {ins.halt.map((h) => (
-                <div key={h.key} className="grid grid-cols-[130px_1fr_32px] items-center gap-3 text-sm" title={`${h.label}: ${h.count}`}>
+                <div key={h.key} className="grid grid-cols-[112px_1fr_32px] items-center gap-3 text-sm" title={`${h.label}: ${h.count}`}>
                   <span className="font-semibold text-muted">{h.label}</span>
                   <div className="h-3.5 rounded-r bg-surface2/60">
                     <div className="h-full rounded-r-[4px] bg-moss transition-[width] duration-700" style={{ width: `${(h.count / maxHalt) * 100}%` }} />
@@ -306,7 +306,7 @@ export function Stats() {
       </div>
 
       {(ins.places.length > 0 || ins.devices.length > 0) && (
-        <div className="card mt-6 grid grid-cols-2 gap-6 p-6 text-sm">
+        <div className="card mt-6 grid gap-6 p-6 text-sm sm:grid-cols-2">
           <div>
             <div className="label mb-2">Lugares más frecuentes</div>
             {ins.places.map((p) => (

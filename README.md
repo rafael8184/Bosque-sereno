@@ -10,8 +10,8 @@ Hay dos opciones; elige **una**:
 
 | Archivo | Qué hace |
 |---|---|
-| `Bosque-Sereno-Instalador-1.0.0.exe` | **Recomendado.** Doble clic → *Siguiente* → *Instalar* → *Terminar*. Crea un acceso directo **"Bosque Sereno"** en el Escritorio y en el menú Inicio. No pide permisos de administrador. |
-| `Bosque-Sereno-Portable-1.0.0.exe` | Sin instalar: doble clic y se abre. Puedes guardarlo en el Escritorio o en una memoria USB. |
+| `Bosque-Sereno-Instalador-1.1.0.exe` | **Recomendado.** Doble clic → *Siguiente* → *Instalar* → *Terminar*. Crea un acceso directo **"Bosque Sereno"** en el Escritorio y en el menú Inicio. No pide permisos de administrador. |
+| `Bosque-Sereno-Portable-1.1.0.exe` | Sin instalar: doble clic y se abre. Puedes guardarlo en el Escritorio o en una memoria USB. |
 
 **Aviso de Windows SmartScreen:** como la app no tiene firma digital comercial, la primera vez Windows puede mostrar *"Windows protegió su PC"*. Pulsa **Más información → Ejecutar de todas formas**. Solo ocurre la primera vez.
 
@@ -28,6 +28,14 @@ Para desinstalar: *Configuración → Aplicaciones → Bosque Sereno → Desinst
 - **Estadísticas:** horas de riesgo, estados HALT+, tasa de éxito en SOS y evolución mensual.
 - **Ajustes:** tema oscuro/claro, sonidos, PIN de privacidad, copias de seguridad JSON o **cifradas (AES-256)**, copias automáticas diarias.
 
+## Sincronizar con el iPhone (opcional)
+
+La PC y el iPhone comparten tu progreso a través de **tu** Google Drive, siempre **cifrado con tu contraseña** (AES-256): Google solo ve un archivo ilegible.
+
+- **PC:** la app sigue sin conectarse a internet. Escribe el archivo cifrado en `Mi unidad\Bosque Sereno` y es *Google Drive para escritorio* quien lo sube.
+- **iPhone:** versión web instalable (Safari → Compartir → *Agregar a inicio*) publicada en GitHub Pages; habla solo con la API de Google Drive.
+- Los cambios de ambos dispositivos se fusionan sin perder nada (fusión a tres bandas). El tema, los sonidos y el PIN son propios de cada dispositivo.
+
 Bosque Sereno acompaña, pero no sustituye la ayuda de un profesional de la salud mental ni de un grupo de apoyo.
 
 ---
@@ -42,6 +50,7 @@ npm run dev               # desarrollo con recarga en caliente
 npm test                  # pruebas unitarias (vitest)
 npm run dist:win          # en Windows: instalador NSIS + portable (electron-builder)
 npm run dist:win:sin-wine # en Linux/macOS sin Wine: portable + instalador con makensis (build/installer.nsi)
+npm run build:web         # versión iPhone (out/web), se publica sola con GitHub Pages
 ```
 
 Los ejecutables quedan en la carpeta `dist/`. También puedes compilarlos en GitHub: pestaña **Actions → Compilar para Windows → Run workflow** y descarga el artefacto.

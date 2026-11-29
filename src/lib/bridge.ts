@@ -28,6 +28,18 @@ export interface BosqueBridge {
   cancelImport(): Promise<boolean>;
   hashPin(pin: string): Promise<{ salt: string; hash: string }>;
   verifyPin(pin: string, salt: string, hash: string): Promise<boolean>;
+  sync?: DesktopSyncBridge;
+}
+
+export interface DesktopSyncBridge {
+  status(): Promise<{ folder: string | null; folderExists: boolean; hasPassword: boolean; secureStorage: boolean }>;
+  findDrive(): Promise<{ status: 'ok' | 'not-found'; folder?: string }>;
+  chooseFolder(): Promise<{ status: 'ok' | 'canceled'; folder?: string }>;
+  setPassword(pw: string): Promise<boolean>;
+  getPassword(): Promise<string | null>;
+  read(): Promise<{ status: 'ok' | 'no-folder' | 'folder-missing' | 'error'; content?: string | null; error?: string }>;
+  write(content: string): Promise<{ status: 'ok' | 'folder-missing' | 'error'; error?: string }>;
+  disable(): Promise<boolean>;
 }
 
 declare global {
@@ -86,8 +98,21 @@ const browserBridge: BosqueBridge = {
     a.click();
     return { status: 'ok' };
   },
-  async importBackup() {
-    return { status: 'canceled' };
+  importBackup() {
+    return new Promise<ImportResult>((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json,.bosque,application/json';
+      input.onchange = async () => {
+        const f = input.files?.[0];
+        if (!f) return resolve({ status: 'canceled' });
+        const text = await f.text();
+        if (text.includes('"bosque-sereno-cifrado"'))
+          return resolve({ status: 'error', error: 'las copias cifradas se abren en la PC; en el iPhone usa la sincronización con Google Drive' });
+        resolve({ status: 'ok', json: text });
+      };
+      input.click();
+    });
   },
   async cancelImport() {
     return true;

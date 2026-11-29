@@ -4,6 +4,7 @@ import { bridge } from './lib/bridge';
 import { createInitialData, normalizeData } from './lib/data';
 import { computeProgress, type Progress } from './lib/progress';
 import { configureSound } from './lib/sound';
+import { useSync, type SyncState } from './useSync';
 
 export type Screen = 'bosque' | 'ritual' | 'laboratorio' | 'pasos' | 'estadisticas' | 'ajustes';
 
@@ -24,6 +25,7 @@ interface StoreValue {
   closeRelapse: () => void;
   relapseDate: string | undefined;
   saveError: string | null;
+  sync: SyncState;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -132,6 +134,9 @@ export function StoreProvider({ initial, children }: { initial: AppData; childre
     configureSound({ enabled: data.settings.sound, volume: data.settings.volume });
   }, [data.settings.theme, data.settings.reducedMotion, data.settings.sound, data.settings.volume]);
 
+  const getLatest = useCallback(() => latest.current, []);
+  const sync = useSync(data, getLatest, replaceAll);
+
   const progress = useMemo(() => computeProgress(data, now), [data, now]);
 
   const go = useCallback((s: Screen, subScreen?: string) => {
@@ -159,6 +164,7 @@ export function StoreProvider({ initial, children }: { initial: AppData; childre
     closeRelapse: useCallback(() => setRelapseOpen(false), []),
     relapseDate,
     saveError,
+    sync,
   };
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

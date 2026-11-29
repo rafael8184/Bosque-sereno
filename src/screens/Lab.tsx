@@ -53,7 +53,7 @@ function Plans() {
   };
 
   return (
-    <div className="grid grid-cols-[1.15fr_1fr] gap-6">
+    <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
       <div className="card p-6">
         <div className="label">Constructor</div>
         <h2 className="mt-1 text-xl font-extrabold">Si ocurre esto…</h2>
@@ -171,7 +171,7 @@ function Triggers() {
   ];
 
   return (
-    <div className="grid grid-cols-[1.15fr_1fr] gap-6">
+    <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
       <div className="card p-6">
         <div className="label">Señal → Antojo → Respuesta → Recompensa</div>
         <h2 className="mt-1 text-xl font-extrabold">Registro rápido de un disparador</h2>
@@ -291,7 +291,7 @@ function Friction() {
   };
 
   return (
-    <div className="grid grid-cols-[1fr_320px] gap-6">
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div className="space-y-5">
         {groups.map(({ c, items }) =>
           items.length ? (
@@ -378,7 +378,7 @@ function Values() {
   };
 
   return (
-    <div className="grid grid-cols-2 gap-6">
+    <div className="grid gap-6 lg:grid-cols-2">
       <div className="card p-6">
         <div className="label">Mi Norte</div>
         <h2 className="mt-1 text-xl font-extrabold">¿Qué valores quieres que guíen tu vida?</h2>
@@ -449,7 +449,7 @@ function Thoughts() {
   };
 
   return (
-    <div className="grid grid-cols-[1fr_1.1fr] gap-6">
+    <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
       <div className="card p-6">
         <div className="label">Terapia de Aceptación y Compromiso</div>
         <h2 className="mt-1 text-xl font-extrabold">¿Qué te dice tu mente para darte permiso?</h2>

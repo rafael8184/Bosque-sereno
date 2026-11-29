@@ -11,7 +11,7 @@ import type { HaltKey } from '../types';
 
 function Shell({ children, step, total, onBack }: { children: React.ReactNode; step: number; total: number; onBack?: () => void }) {
   return (
-    <div className="card mx-auto w-full max-w-2xl p-8">
+    <div className="card mx-auto w-full max-w-2xl p-5 md:p-8">
       <div className="mb-6 flex items-center justify-between">
         {onBack && step > 0 ? (
           <button className="btn-ghost !px-2" onClick={onBack}>
@@ -57,7 +57,7 @@ function Morning() {
 
   if (!editing && existing) {
     return (
-      <div className="card mx-auto w-full max-w-2xl p-8 text-center">
+      <div className="card mx-auto w-full max-w-2xl p-5 md:p-8 text-center">
         <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-earth/20 text-earth">
           <Sunrise size={30} />
         </div>
@@ -212,7 +212,7 @@ function Evening() {
 
   if (!editing && existing) {
     return (
-      <div className="card mx-auto w-full max-w-2xl p-8 text-center">
+      <div className="card mx-auto w-full max-w-2xl p-5 md:p-8 text-center">
         <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-sky/20 text-sky">
           <Droplets size={30} />
         </div>
@@ -380,7 +380,7 @@ function WeekStrip() {
   const { data, progress } = useStore();
   const days = Array.from({ length: 7 }).map((_, i) => addDays(progress.today, i - 6));
   return (
-    <div className="card mx-auto mt-6 flex w-full max-w-2xl items-center justify-between px-6 py-4">
+    <div className="card mx-auto mt-6 flex w-full max-w-2xl items-center justify-between px-3 py-4 sm:px-6">
       {days.map((d) => {
         const rec = data.days[d];
         const relapse = progress.relapseDays.has(d);

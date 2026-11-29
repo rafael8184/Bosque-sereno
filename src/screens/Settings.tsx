@@ -7,10 +7,11 @@ import { bridge, type AppInfo } from '../lib/bridge';
 import { createInitialData, normalizeData } from '../lib/data';
 import { addDays, formatLong, isValidKey } from '../lib/dates';
 import { play } from '../lib/sound';
+import { SyncSettings } from './SyncSettings';
 
 function Row({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-line/50 py-4 last:border-0">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/50 py-4 last:border-0 md:gap-6">
       <div>
         <div className="font-bold">{title}</div>
         {text && <div className="text-sm text-muted">{text}</div>}
@@ -107,6 +108,8 @@ export function Settings() {
           {info && <p className="mt-2 break-all font-mono text-xs text-faint">{info.dataPath}</p>}
         </div>
       </div>
+
+      <SyncSettings />
 
       <div className="card mb-6 px-6 py-2">
         <Row title="Tu nombre" text="Opcional. Solo para saludarte.">

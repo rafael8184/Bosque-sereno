@@ -112,7 +112,7 @@ export function RewardProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={t.id}
-              className="card flex min-w-[320px] max-w-[520px] items-center gap-4 border-moss/40 px-5 py-4 animate-pop"
+              className="card flex w-[min(520px,92vw)] items-center gap-4 border-moss/40 px-5 py-4 animate-pop sm:min-w-[320px]"
             >
               <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-moss/20 text-moss">
                 <Icon size={22} />

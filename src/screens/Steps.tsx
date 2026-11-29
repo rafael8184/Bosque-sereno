@@ -64,7 +64,7 @@ function StepDetail({ n, onBack }: { n: number; onBack: () => void }) {
       <button className="btn-ghost -ml-2 mb-4 !px-2" onClick={onBack}>
         <ArrowLeft size={18} /> Los 12 Pasos
       </button>
-      <div className="card p-8">
+      <div className="card p-5 md:p-8">
         <div className="flex items-start gap-5">
           <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-moss/15 text-2xl font-extrabold text-moss">{n}</div>
           <div>
@@ -76,7 +76,7 @@ function StepDetail({ n, onBack }: { n: number; onBack: () => void }) {
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-4">
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-line bg-surface2/50 p-5">
             <div className="label mb-2 flex items-center gap-2">
               <BookOpen size={14} /> Qué significa
@@ -189,7 +189,7 @@ export function Steps() {
         <Footprints size={18} className="text-moss" />
         {integrated} de 12 pasos integrados
       </div>
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {STEPS.map((s) => {
           const j = data.steps[String(s.n)];
           const status = j?.status ?? 'pendiente';

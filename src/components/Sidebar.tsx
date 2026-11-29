@@ -1,6 +1,8 @@
 import { ChartColumn, CloudRain, FlaskConical, Footprints, LifeBuoy, Settings, Sunrise, TreePine } from 'lucide-react';
+
 import { useStore, type Screen } from '../store';
 import { cx } from './ui';
+import { SyncBadge } from '../screens/SyncSettings';
 
 const NAV: { key: Screen; label: string; icon: typeof TreePine }[] = [
   { key: 'bosque', label: 'Mi Bosque', icon: TreePine },
@@ -63,6 +65,9 @@ export function Sidebar() {
         <div className="rounded-xl border border-line/60 bg-surface2/50 px-3.5 py-3">
           <div className="label">Días de libertad</div>
           <div className="text-2xl font-extrabold text-moss">{progress.totalClean}</div>
+          <div className="mt-1">
+            <SyncBadge />
+          </div>
         </div>
         <button onClick={() => openRelapse()} className="btn-ghost w-full justify-start !px-3.5 text-sm">
           <CloudRain size={18} />
@@ -70,5 +75,48 @@ export function Sidebar() {
         </button>
       </div>
     </aside>
+  );
+}
+
+const MOBILE_NAV: { key: Screen; label: string; icon: typeof TreePine }[] = [
+  { key: 'bosque', label: 'Bosque', icon: TreePine },
+  { key: 'ritual', label: 'Hoy', icon: Sunrise },
+  { key: 'laboratorio', label: 'Lab', icon: FlaskConical },
+  { key: 'pasos', label: 'Pasos', icon: Footprints },
+  { key: 'estadisticas', label: 'Datos', icon: ChartColumn },
+  { key: 'ajustes', label: 'Ajustes', icon: Settings },
+];
+
+/** Navegación inferior y botón SOS flotante para pantallas pequeñas (iPhone). */
+export function MobileNav() {
+  const { screen, go, openSOS } = useStore();
+  return (
+    <>
+      <button
+        onClick={openSOS}
+        className="btn-sos fixed right-4 z-40 animate-pulse-soft !rounded-full !px-5 !py-3.5 shadow-soft md:hidden"
+        style={{ bottom: 'calc(78px + env(safe-area-inset-bottom))' }}
+        aria-label="SOS: tengo un impulso"
+      >
+        <LifeBuoy size={22} /> SOS
+      </button>
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-line/70 bg-surface/95 backdrop-blur md:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        aria-label="Navegación"
+      >
+        {MOBILE_NAV.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            onClick={() => go(key)}
+            aria-current={screen === key ? 'page' : undefined}
+            className={cx('flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold', screen === key ? 'text-moss' : 'text-faint')}
+          >
+            <Icon size={21} />
+            {label}
+          </button>
+        ))}
+      </nav>
+    </>
   );
 }

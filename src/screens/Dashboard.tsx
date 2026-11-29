@@ -30,15 +30,17 @@ function StatCard({
   hint,
   icon,
   highlight,
+  className,
 }: {
   label: string;
   value: number | string;
   hint?: string;
   icon: React.ReactNode;
   highlight?: boolean;
+  className?: string;
 }) {
   return (
-    <div className={cx('card flex min-w-0 items-center gap-4 px-5 py-4', highlight && 'border-moss/50 bg-moss/10')}>
+    <div className={cx('card flex min-w-0 items-center gap-3 px-4 py-4 md:gap-4 md:px-5', highlight && 'border-moss/50 bg-moss/10', className)}>
       <div className={cx('grid h-12 w-12 shrink-0 place-items-center rounded-2xl', highlight ? 'bg-moss/25 text-moss' : 'bg-surface2 text-muted')}>
         {icon}
       </div>
@@ -133,7 +135,7 @@ export function Dashboard() {
             {name ? `, ${name}` : ''}
           </h1>
         </div>
-        <div className="card w-[380px] px-5 py-3.5">
+        <div className="card w-full px-5 py-3.5 md:w-[380px]">
           <div className="mb-2 flex items-center justify-between text-sm">
             <span className="font-extrabold text-ink">Solo por hoy</span>
             <span className="font-semibold text-muted">
@@ -182,7 +184,7 @@ export function Dashboard() {
           now={now}
           onTree={setTree}
           onFlower={setFlower}
-          className="block h-[clamp(320px,48vh,520px)] w-full"
+          className="block h-[clamp(280px,48vh,520px)] w-full"
         />
         <div className="pointer-events-none absolute left-4 top-4 flex gap-2">
           <span className="rounded-full bg-black/35 px-3 py-1 text-xs font-bold text-white backdrop-blur">
@@ -193,9 +195,9 @@ export function Dashboard() {
           )}
         </div>
         {progress.next && (
-          <div className="pointer-events-none absolute right-4 top-4 w-[260px] rounded-2xl bg-black/35 px-4 py-3 text-white backdrop-blur">
+          <div className="pointer-events-none absolute right-3 top-3 w-[180px] rounded-2xl sm:right-4 sm:top-4 sm:w-[260px] bg-black/35 px-4 py-3 text-white backdrop-blur">
             <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Próximo hito · {progress.next.days} {progress.next.days === 1 ? 'día' : 'días'}</div>
-            <div className="mt-0.5 text-sm font-bold">
+            <div className="mt-0.5 text-xs font-bold sm:text-sm">
               {progress.next.speciesName} + {progress.next.elementName}
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/20">
@@ -219,9 +221,10 @@ export function Dashboard() {
       </section>
 
       {/* Indicadores + SOS */}
-      <section className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.35fr)] gap-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-4">
         <StatCard
           highlight
+          className="col-span-2 lg:col-span-1"
           label="Días en libertad"
           value={progress.totalClean}
           hint={progress.bestStreak > 0 ? `Acumulados · mejor racha ${progress.bestStreak}` : 'Acumulados en total'}
@@ -236,7 +239,7 @@ export function Dashboard() {
         />
         <button
           onClick={openSOS}
-          className="group flex items-center justify-center gap-4 rounded-2xl bg-sos px-6 py-4 text-left text-sosink shadow-soft transition hover:brightness-110 active:scale-[0.99] animate-pulse-soft"
+          className="group col-span-2 flex items-center justify-center gap-4 rounded-2xl bg-sos lg:col-span-1 px-6 py-4 text-left text-sosink shadow-soft transition hover:brightness-110 active:scale-[0.99] animate-pulse-soft"
         >
           <LifeBuoy size={40} className="shrink-0 transition group-hover:rotate-12" />
           <div>
@@ -248,7 +251,7 @@ export function Dashboard() {
 
       {/* Acción principal contextual */}
       {primary ? (
-        <section className="card flex items-center gap-5 px-6 py-5">
+        <section className="card flex flex-wrap items-center gap-4 px-5 py-5 md:gap-5 md:px-6">
           <div className="grid h-12 w-12 place-items-center rounded-2xl bg-earth/20 text-earth">{primary.icon}</div>
           <div className="flex-1">
             <div className="text-lg font-extrabold">{primary.title}</div>
@@ -272,6 +275,10 @@ export function Dashboard() {
           </div>
         </section>
       )}
+
+      <button onClick={() => openRelapse()} className="btn-ghost mx-auto text-sm md:hidden">
+        <CloudRain size={16} /> Registrar una caída
+      </button>
 
       {/* Ficha de árbol */}
       <Modal open={!!tree} onClose={() => setTree(null)} labelledBy="tree-title">

@@ -8,11 +8,14 @@ import { Logo } from '../components/Sidebar';
 import { VALUE_OPTIONS } from '../content/act';
 import { addDays, dayPhase, diffDays, formatLong, isValidKey, seasonFor } from '../lib/dates';
 import { buildForest } from '../lib/forest';
+import { isDriveEnabled } from '../lib/googleDrive';
+import { syncAdapter } from '../lib/syncPlatform';
+import { SyncSettings } from './SyncSettings';
 
 export function Onboarding() {
   const { data, progress, now, update } = useStore();
   const reward = useReward();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(syncAdapter.kind === 'drive' && isDriveEnabled() ? -1 : 0);
   const [name, setName] = useState('');
   const [mode, setMode] = useState<'hoy' | 'antes'>('hoy');
   const [start, setStart] = useState(addDays(progress.today, -3));
@@ -53,10 +56,10 @@ export function Onboarding() {
         className="absolute inset-0 h-full w-full opacity-60"
       />
       <div className="absolute inset-0 bg-bg/50" />
-      <div className="card relative w-full max-w-xl p-9 animate-fade-up">
+      <div className="card relative mx-4 max-h-[92dvh] w-full max-w-xl overflow-y-auto p-6 animate-fade-up md:p-9">
         <div className="mb-6 flex items-center justify-between">
           <Logo size={40} />
-          <StepDots total={4} current={step} />
+          {step >= 0 && <StepDots total={4} current={step} />}
         </div>
         <div key={step} className="animate-fade-up">
           {step === 0 && (
@@ -70,8 +73,29 @@ export function Onboarding() {
                 <ShieldCheck className="mt-0.5 shrink-0 text-moss" size={20} />
                 <span>Todo se guarda solo en este equipo. Sin cuentas, sin nube, sin internet.</span>
               </div>
-              <button className="btn-primary mt-7" onClick={() => setStep(1)}>
-                Empezar <ArrowRight size={18} />
+              <div className="mt-7 flex flex-wrap gap-3">
+                <button className="btn-primary" onClick={() => setStep(1)}>
+                  Empezar <ArrowRight size={18} />
+                </button>
+                {syncAdapter.kind === 'drive' && (
+                  <button className="btn-soft" onClick={() => setStep(-1)}>
+                    Ya uso Bosque Sereno en mi PC
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          {step === -1 && (
+            <div>
+              <h2 className="mb-1 text-2xl font-extrabold">Traer tu bosque desde la PC</h2>
+              <p className="mb-4 text-sm text-muted">
+                Cuando se conecte, tu progreso aparecerá aquí solo. Primero activa la sincronización en la PC (Ajustes).
+              </p>
+              <div className="-mx-6 md:mx-0">
+                <SyncSettings />
+              </div>
+              <button className="btn-ghost" onClick={() => setStep(0)}>
+                Volver
               </button>
             </div>
           )}
