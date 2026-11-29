@@ -46,11 +46,17 @@ const ls = {
   },
 };
 
+/** ID de cliente OAuth de Google de esta app (es público por diseño: no es un secreto). */
+const BUILT_IN_CLIENT_ID = '1015935559559-losapqo49hv1keb0jt7e4uo0907mr9dd.apps.googleusercontent.com';
+
+function builtIn(): string {
+  return (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() || BUILT_IN_CLIENT_ID;
+}
 export function getClientId(): string {
-  return (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() || ls.get(K.clientId) || '';
+  return builtIn() || ls.get(K.clientId) || '';
 }
 export function hasBuiltInClientId() {
-  return Boolean((import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim());
+  return Boolean(builtIn());
 }
 export function setClientId(id: string) {
   ls.set(K.clientId, id.trim());
