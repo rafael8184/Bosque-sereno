@@ -24,6 +24,8 @@ export interface Settings {
   breath: BreathSettings;
   /** Sonido de olas durante el surf del impulso. */
   waveSound: boolean;
+  /** Módulo "Mi Aldea" (antojos de comida y cocinar en casa). */
+  foodEnabled: boolean;
 }
 
 export type BreathPatternKey = 'suspiro' | 'calma' | 'coherente' | 'cuadrada' | 'relajante' | 'personalizado';
@@ -163,4 +165,41 @@ export interface AppData {
   thoughts: ThoughtTrap[];
   compass: Compass;
   steps: Record<string, StepJournal>;
+  food: FoodModule;
+}
+
+export type CravingKind = 'dulce' | 'salado' | 'frito' | 'domicilio' | 'bebida' | 'picar';
+
+export interface FoodCraving {
+  id: string;
+  at: string;
+  craving: CravingKind[];
+  /** ¿Hambre física o antojo? */
+  hunger: 'fisica' | 'antojo' | 'nose';
+  halt: HaltKey[];
+  action?: string;
+  /** surfeado = pasó el antojo · escuche = era hambre real y comí algo casero · cedi = lo compré (sin juicio) */
+  outcome: 'surfeado' | 'escuche' | 'cedi' | 'incompleto';
+}
+
+export interface MealLog {
+  id: string;
+  at: string;
+  recipe: string;
+  note: string;
+}
+
+export interface Recipe {
+  id: string;
+  name: string;
+  minutes: number;
+  steps: string[];
+  custom?: boolean;
+}
+
+export interface FoodModule {
+  cravings: FoodCraving[];
+  meals: MealLog[];
+  recipes: Recipe[];
+  barriers: { id: string; label: string; done: boolean; custom?: boolean }[];
 }

@@ -6,7 +6,8 @@ import { computeProgress, type Progress } from './lib/progress';
 import { configureSound } from './lib/sound';
 import { useSync, type SyncState } from './useSync';
 
-export type Screen = 'bosque' | 'ritual' | 'laboratorio' | 'pasos' | 'estadisticas' | 'ajustes';
+export type Screen = 'bosque' | 'aldea' | 'ritual' | 'laboratorio' | 'pasos' | 'estadisticas' | 'ajustes';
+export type SosKind = 'porno' | 'comida';
 
 interface StoreValue {
   data: AppData;
@@ -18,7 +19,9 @@ interface StoreValue {
   go: (s: Screen, sub?: string) => void;
   sub: string | undefined;
   sosOpen: boolean;
-  openSOS: () => void;
+  /** Sin argumento (o con un evento de clic) pregunta qué impulso es. */
+  openSOS: (kind?: SosKind | unknown) => void;
+  sosKind: SosKind | null;
   closeSOS: () => void;
   relapseOpen: boolean;
   openRelapse: (opts?: { date?: string }) => void;
@@ -72,6 +75,7 @@ export function StoreProvider({ initial, children }: { initial: AppData; childre
   const [screen, setScreen] = useState<Screen>('bosque');
   const [sub, setSub] = useState<string | undefined>();
   const [sosOpen, setSosOpen] = useState(false);
+  const [sosKind, setSosKind] = useState<SosKind | null>(null);
   const [relapseOpen, setRelapseOpen] = useState(false);
   const [relapseDate, setRelapseDate] = useState<string | undefined>();
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -154,7 +158,11 @@ export function StoreProvider({ initial, children }: { initial: AppData; childre
     go,
     sub,
     sosOpen,
-    openSOS: useCallback(() => setSosOpen(true), []),
+    openSOS: useCallback((kind?: unknown) => {
+      setSosKind(kind === 'porno' || kind === 'comida' ? kind : null);
+      setSosOpen(true);
+    }, []),
+    sosKind,
     closeSOS: useCallback(() => setSosOpen(false), []),
     relapseOpen,
     openRelapse: useCallback((opts?: { date?: string }) => {

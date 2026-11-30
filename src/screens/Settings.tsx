@@ -139,7 +139,10 @@ export function Settings() {
           <Volume2 size={18} className="text-faint" />
           <Toggle on={s.sound} label="Sonidos" onChange={(v) => set((st) => (st.sound = v))} />
         </Row>
-        <Row title="Sonido de olas" text="Durante el surf del impulso, olas suaves que suben y bajan con la ola.">
+        <Row title="Mi Aldea (antojos de comida)" text="Módulo para antojos de comida chatarra y cocinar en casa. Hace crecer una aldea vegana.">
+          <Toggle on={s.foodEnabled} label="Mi Aldea" onChange={(v) => set((st) => (st.foodEnabled = v))} />
+        </Row>
+                <Row title="Sonido de olas" text="Durante el surf del impulso, olas suaves que suben y bajan con la ola.">
           <Toggle on={s.waveSound} label="Sonido de olas" onChange={(v) => set((st) => (st.waveSound = v))} />
         </Row>
         <Row title="Reducir movimiento" text="Detiene las animaciones del bosque.">

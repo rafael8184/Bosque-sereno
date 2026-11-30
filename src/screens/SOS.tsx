@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, CloudRain, Compass, Flower2, RotateCcw, Volume2, VolumeX, Waves, Wind, X } from 'lucide-react';
+import { ArrowRight, CloudRain, Compass, Flame, Flower2, RotateCcw, Volume2, VolumeX, Waves, Wind, X } from 'lucide-react';
+import { FoodSOS } from './FoodSOS';
 import { useStore } from '../store';
 import { useReward } from '../components/Rewards';
 import { Breathing } from '../components/Breathing';
@@ -104,18 +105,24 @@ function Wave({ startedAt, total, reduced }: { startedAt: number; total: number;
   );
 }
 
-function Surf({
+export function Surf({
   wave,
   messages,
   intensity,
   setIntensity,
   onDone,
+  label = 'Surfear la ola',
+  title = 'No luches contra la ola. Obsérvala subir… y bajar.',
+  stepNo = 2,
 }: {
   wave: number;
   messages: string[];
   intensity?: number;
   setIntensity: (n: number) => void;
   onDone: () => void;
+  label?: string;
+  title?: string;
+  stepNo?: number;
 }) {
   const startedAt = useMemo(() => performance.now(), [wave]);
   const elapsed = useElapsed(true, wave);
@@ -147,8 +154,10 @@ function Surf({
 
   return (
     <div className="flex w-full max-w-4xl flex-col items-center">
-      <div className="label !text-white/60">Paso 2 · Surfear la ola (3 minutos){wave > 1 ? ` · ola ${wave}` : ''}</div>
-      <h2 className="mt-2 text-center text-2xl font-extrabold text-white md:text-3xl">No luches contra la ola. Obsérvala subir… y bajar.</h2>
+      <div className="label !text-white/60">
+        Paso {stepNo} · {label} (3 minutos){wave > 1 ? ` · ola ${wave}` : ''}
+      </div>
+      <h2 className="mt-2 text-center text-2xl font-extrabold text-white md:text-3xl">{title}</h2>
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         <span className="mr-2 text-sm font-semibold text-white/70">¿Qué tan fuerte es ahora?</span>
@@ -310,7 +319,7 @@ function NeedCheck({
 }
 
 // ---------- Contenedor ----------
-export function SOS() {
+function PornSOS() {
   const { data, update, closeSOS, go, openRelapse } = useStore();
   const reward = useReward();
   const [step, setStep] = useState(0);
@@ -428,6 +437,48 @@ export function SOS() {
             onFall={fall}
           />
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Modo SOS: si el módulo de comida está activo, primero pregunta "¿impulso de qué?" (1 toque). */
+export function SOS() {
+  const { data, sosKind, closeSOS } = useStore();
+  const [kind, setKind] = useState<'porno' | 'comida' | null>(sosKind ?? (data.settings.foodEnabled ? null : 'porno'));
+  if (kind === 'porno') return <PornSOS />;
+  if (kind === 'comida') return <FoodSOS />;
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex flex-col overflow-y-auto animate-fade-in"
+      style={{ background: 'radial-gradient(ellipse at 50% 20%, #1d3a3a 0%, #0c1a1f 55%, #070f13 100%)' }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Modo SOS"
+    >
+      <div className="safe-top flex items-center justify-end px-4 py-4 md:px-8 md:py-5">
+        <button className="btn-ghost !text-white/60 hover:!bg-white/10 hover:!text-white" onClick={closeSOS} aria-label="Salir del modo SOS">
+          <X size={20} /> Salir
+        </button>
+      </div>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 pb-16">
+        <h2 className="mb-2 text-center text-3xl font-extrabold text-white">¿Qué impulso llegó?</h2>
+        <button
+          className="w-full max-w-md rounded-3xl border border-white/15 bg-white/10 p-6 text-left text-white transition hover:bg-white/15"
+          onClick={() => setKind('porno')}
+        >
+          <Waves className="mb-2 text-[#8ecdf5]" size={28} />
+          <div className="text-xl font-extrabold">Impulso de mirar</div>
+          <div className="text-sm text-white/70">Respirar y surfear la ola · hace crecer tu bosque</div>
+        </button>
+        <button
+          className="w-full max-w-md rounded-3xl border border-white/15 bg-white/10 p-6 text-left text-white transition hover:bg-white/15"
+          onClick={() => setKind('comida')}
+        >
+          <Flame className="mb-2 text-[#f2994a]" size={28} />
+          <div className="text-xl font-extrabold">Antojo de comida chatarra</div>
+          <div className="text-sm text-white/70">¿Hambre o antojo? · hace crecer tu aldea</div>
+        </button>
       </div>
     </div>
   );

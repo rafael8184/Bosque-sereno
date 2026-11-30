@@ -1,4 +1,4 @@
-import { ChartColumn, CloudRain, FlaskConical, Footprints, LifeBuoy, Settings, Sunrise, TreePine } from 'lucide-react';
+import { ChartColumn, CloudRain, Flame, FlaskConical, Footprints, LifeBuoy, Settings, Sunrise, TreePine } from 'lucide-react';
 
 import { useStore, type Screen } from '../store';
 import { cx } from './ui';
@@ -6,6 +6,7 @@ import { SyncBadge } from '../screens/SyncSettings';
 
 const NAV: { key: Screen; label: string; icon: typeof TreePine }[] = [
   { key: 'bosque', label: 'Mi Bosque', icon: TreePine },
+  { key: 'aldea', label: 'Mi Aldea', icon: Flame },
   { key: 'ritual', label: 'Solo por Hoy', icon: Sunrise },
   { key: 'laboratorio', label: 'Laboratorio', icon: FlaskConical },
   { key: 'pasos', label: '12 Pasos', icon: Footprints },
@@ -24,7 +25,7 @@ export function Logo({ size = 34 }: { size?: number }) {
 }
 
 export function Sidebar() {
-  const { screen, go, openSOS, openRelapse, progress } = useStore();
+  const { screen, go, openSOS, openRelapse, progress, data } = useStore();
   return (
     <aside className="flex h-full w-[248px] shrink-0 flex-col border-r border-line/60 bg-surface/70 px-4 py-5">
       <div className="mb-6 flex items-center gap-3 px-2">
@@ -45,7 +46,7 @@ export function Sidebar() {
       </button>
 
       <nav className="flex flex-col gap-1" aria-label="Navegación principal">
-        {NAV.map(({ key, label, icon: Icon }) => (
+        {NAV.filter((n) => n.key !== 'aldea' || data.settings.foodEnabled).map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             onClick={() => go(key)}
@@ -80,6 +81,7 @@ export function Sidebar() {
 
 const MOBILE_NAV: { key: Screen; label: string; icon: typeof TreePine }[] = [
   { key: 'bosque', label: 'Bosque', icon: TreePine },
+  { key: 'aldea', label: 'Aldea', icon: Flame },
   { key: 'ritual', label: 'Hoy', icon: Sunrise },
   { key: 'laboratorio', label: 'Lab', icon: FlaskConical },
   { key: 'pasos', label: 'Pasos', icon: Footprints },
@@ -89,7 +91,7 @@ const MOBILE_NAV: { key: Screen; label: string; icon: typeof TreePine }[] = [
 
 /** Navegación inferior y botón SOS flotante para pantallas pequeñas (iPhone). */
 export function MobileNav() {
-  const { screen, go, openSOS } = useStore();
+  const { screen, go, openSOS, data } = useStore();
   return (
     <>
       <button
@@ -101,11 +103,14 @@ export function MobileNav() {
         <LifeBuoy size={22} /> SOS
       </button>
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-line/70 bg-surface/95 backdrop-blur md:hidden"
+        className={cx(
+          'fixed inset-x-0 bottom-0 z-40 grid border-t border-line/70 bg-surface/95 backdrop-blur md:hidden',
+          data.settings.foodEnabled ? 'grid-cols-7' : 'grid-cols-6',
+        )}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         aria-label="Navegación"
       >
-        {MOBILE_NAV.map(({ key, label, icon: Icon }) => (
+        {MOBILE_NAV.filter((n) => n.key !== 'aldea' || data.settings.foodEnabled).map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             onClick={() => go(key)}

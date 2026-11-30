@@ -1,4 +1,5 @@
-import type { AppData, BreathPatternKey, BreathSettings, FrictionItem, HaltKey, Settings, StepJournal } from '../types';
+import type { AppData, BreathPatternKey, BreathSettings, CravingKind, FoodCraving, FoodModule, FrictionItem, HaltKey, Settings, StepJournal } from '../types';
+import { FOOD_BARRIERS, RECIPE_SEEDS } from '../content/food';
 import { FRICTION_DEFAULTS } from '../content/habits';
 import { isValidKey, logicalTodayKey } from './dates';
 
@@ -23,6 +24,57 @@ export function defaultSettings(): Settings {
     lastMilestoneCelebrated: 0,
     breath: defaultBreath(),
     waveSound: true,
+    foodEnabled: false,
+  };
+}
+
+export function defaultFood(): FoodModule {
+  return {
+    cravings: [],
+    meals: [],
+    recipes: RECIPE_SEEDS.map((r, i) => ({ id: `rc_${i}`, name: r.name, minutes: r.minutes, steps: [...r.steps] })),
+    barriers: FOOD_BARRIERS.map((label, i) => ({ id: `fb_${i}`, label, done: false })),
+  };
+}
+
+const CRAVING_KEYS: CravingKind[] = ['dulce', 'salado', 'frito', 'domicilio', 'bebida', 'picar'];
+
+function normalizeFood(v: unknown): FoodModule {
+  const d = defaultFood();
+  if (!isObj(v)) return d;
+  return {
+    cravings: arr<Record<string, unknown>>(v.cravings)
+      .filter(isObj)
+      .map((c) => ({
+        id: str(c.id, uid('fc')),
+        at: str(c.at, new Date().toISOString()),
+        craving: arr<string>(c.craving).filter((k): k is CravingKind => CRAVING_KEYS.includes(k as CravingKind)),
+        hunger: c.hunger === 'fisica' || c.hunger === 'antojo' ? c.hunger : 'nose',
+        halt: halts(c.halt),
+        action: typeof c.action === 'string' ? c.action : undefined,
+        outcome: (['surfeado', 'escuche', 'cedi', 'incompleto'].includes(str(c.outcome)) ? c.outcome : 'incompleto') as FoodCraving['outcome'],
+      })),
+    meals: arr<Record<string, unknown>>(v.meals)
+      .filter(isObj)
+      .map((m) => ({ id: str(m.id, uid('ml')), at: str(m.at, new Date().toISOString()), recipe: str(m.recipe), note: str(m.note) })),
+    recipes: Array.isArray(v.recipes)
+      ? arr<Record<string, unknown>>(v.recipes)
+          .filter(isObj)
+          .map((r) => ({
+            id: str(r.id, uid('rc')),
+            name: str(r.name),
+            minutes: typeof r.minutes === 'number' ? r.minutes : 15,
+            steps: arr<string>(r.steps).filter((x) => typeof x === 'string'),
+            custom: Boolean(r.custom),
+          }))
+          .filter((r) => r.name)
+      : d.recipes,
+    barriers: Array.isArray(v.barriers)
+      ? arr<Record<string, unknown>>(v.barriers)
+          .filter(isObj)
+          .map((b) => ({ id: str(b.id, uid('fb')), label: str(b.label), done: Boolean(b.done), custom: Boolean(b.custom) }))
+          .filter((b) => b.label)
+      : d.barriers,
   };
 }
 
@@ -75,6 +127,7 @@ export function createInitialData(now: Date = new Date()): AppData {
     thoughts: [],
     compass: { values: [], whys: [], letter: '' },
     steps: {},
+    food: defaultFood(),
   };
 }
 
@@ -93,6 +146,8 @@ export function normalizeData(input: unknown): AppData {
   if (!isObj(input)) return base;
   const s = isObj(input.settings) ? input.settings : {};
   const settings: Settings = {
+    // Campos que esta versión no conoce (de versiones futuras) se conservan tal cual.
+    ...(s as object),
     ...base.settings,
     onboarded: Boolean(s.onboarded),
     name: str(s.name).slice(0, 60),
@@ -110,6 +165,7 @@ export function normalizeData(input: unknown): AppData {
     lastConfirmedThrough: isValidKey(s.lastConfirmedThrough) ? s.lastConfirmedThrough : undefined,
     breath: normalizeBreath(s.breath),
     waveSound: s.waveSound !== false,
+    foodEnabled: Boolean(s.foodEnabled),
   };
 
   const days: AppData['days'] = {};
@@ -158,6 +214,7 @@ export function normalizeData(input: unknown): AppData {
   const compass = isObj(input.compass) ? input.compass : {};
 
   return {
+    ...(input as object),
     version: 1,
     createdAt: str(input.createdAt, base.createdAt),
     journeyStart: isValidKey(input.journeyStart) ? input.journeyStart : base.journeyStart,
@@ -251,5 +308,6 @@ export function normalizeData(input: unknown): AppData {
       letter: str(compass.letter),
     },
     steps,
+    food: normalizeFood(input.food),
   };
 }

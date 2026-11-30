@@ -11,6 +11,7 @@ import { Ritual } from './screens/Ritual';
 import { Lab } from './screens/Lab';
 import { Relapse } from './screens/Relapse';
 import { Steps } from './screens/Steps';
+import { Village } from './screens/Village';
 import { Stats } from './screens/Stats';
 import { Settings } from './screens/Settings';
 import { Onboarding } from './screens/Onboarding';
@@ -133,6 +134,7 @@ function Shell() {
       <main className="safe-top relative flex-1 overflow-y-auto px-4 pb-32 md:px-8 md:py-7 md:pb-7" id="contenido">
         <div key={screen} className="animate-fade-in">
           {screen === 'bosque' && <Dashboard />}
+          {screen === 'aldea' && data.settings.foodEnabled && <Village />}
           {screen === 'ritual' && <Ritual />}
           {screen === 'laboratorio' && <Lab />}
           {screen === 'pasos' && <Steps />}

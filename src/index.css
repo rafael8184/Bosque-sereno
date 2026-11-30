@@ -402,3 +402,37 @@ textarea,
 [data-motion='reduced'] .breath-circle {
   transition-duration: 1s !important;
 }
+
+/* Aldea: fuego y humo */
+.flicker {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 0.9s ease-in-out infinite alternate;
+}
+@keyframes flicker {
+  0% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(0.94, 1.08);
+  }
+  100% {
+    transform: scale(1.05, 0.95);
+  }
+}
+.smoke {
+  animation: smoke 4s ease-in infinite;
+}
+@keyframes smoke {
+  0% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(-30px);
+    opacity: 0;
+  }
+}

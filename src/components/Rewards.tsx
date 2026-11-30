@@ -106,7 +106,7 @@ export function RewardProvider({ children }: { children: ReactNode }) {
           </span>
         ))}
       </div>
-      <div className="pointer-events-none fixed bottom-8 left-1/2 z-[80] flex -translate-x-1/2 flex-col items-center gap-3" aria-live="polite">
+      <div className="pointer-events-none fixed bottom-28 left-1/2 z-[80] md:bottom-8 flex -translate-x-1/2 flex-col items-center gap-3" aria-live="polite">
         {toasts.map((t) => {
           const Icon = ICONS[t.icon ?? 'sparkle'];
           return (

@@ -10,8 +10,8 @@ Hay dos opciones; elige **una**:
 
 | Archivo | Qué hace |
 |---|---|
-| `Bosque-Sereno-Instalador-1.2.0.exe` | **Recomendado.** Doble clic → *Siguiente* → *Instalar* → *Terminar*. Crea un acceso directo **"Bosque Sereno"** en el Escritorio y en el menú Inicio. No pide permisos de administrador. |
-| `Bosque-Sereno-Portable-1.2.0.exe` | Sin instalar: doble clic y se abre. Puedes guardarlo en el Escritorio o en una memoria USB. |
+| `Bosque-Sereno-Instalador-1.3.0.exe` | **Recomendado.** Doble clic → *Siguiente* → *Instalar* → *Terminar*. Crea un acceso directo **"Bosque Sereno"** en el Escritorio y en el menú Inicio. No pide permisos de administrador. |
+| `Bosque-Sereno-Portable-1.3.0.exe` | Sin instalar: doble clic y se abre. Puedes guardarlo en el Escritorio o en una memoria USB. |
 
 **Aviso de Windows SmartScreen:** como la app no tiene firma digital comercial, la primera vez Windows puede mostrar *"Windows protegió su PC"*. Pulsa **Más información → Ejecutar de todas formas**. Solo ocurre la primera vez.
 
@@ -24,6 +24,7 @@ Para desinstalar: *Configuración → Aplicaciones → Bosque Sereno → Desinst
 - **Ritual Solo por Hoy:** compromiso matutino (1 min) e inventario nocturno del Paso 10 (2 min).
 - **Laboratorio de Hábitos:** planes *Si–Entonces*, registro de disparadores, fricción ambiental, Brújula de valores y pensamientos trampa.
 - **Protocolo de caída sin culpa:** el bosque **no se destruye**; una neblina temporal se disipa con 3 pasos breves.
+- **Mi Aldea (opcional, en Ajustes):** módulo para antojos de comida chatarra y la pereza de cocinar, 100 % vegano. SOS de antojo (¿hambre o antojo?), "Cociné en casa", "Me da pereza cocinar" (empezar con 2 minutos), recetas fáciles y barreras. Cada victoria hace crecer una pequeña civilización: fogata, personas, chozas, herramientas, huerto, olla, pozo, granero, molino… Sin rachas ni caídas: todo suma.
 - **Bitácora de los 12 Pasos** con explicación psicológica y diario privado.
 - **Estadísticas:** horas de riesgo, estados HALT+, tasa de éxito en SOS y evolución mensual.
 - **Ajustes:** tema oscuro/claro, sonidos, PIN de privacidad, copias de seguridad JSON o **cifradas (AES-256)**, copias automáticas diarias.
