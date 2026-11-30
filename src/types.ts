@@ -26,6 +26,8 @@ export interface Settings {
   waveSound: boolean;
   /** Módulo "Mi Aldea" (antojos de comida y cocinar en casa). */
   foodEnabled: boolean;
+  /** Escena del surf del impulso */
+  surfScene: 'ola' | 'nubes' | 'fogata';
 }
 
 export type BreathPatternKey = 'suspiro' | 'calma' | 'coherente' | 'cuadrada' | 'relajante' | 'personalizado';
@@ -45,6 +47,10 @@ export interface BreathSettings {
   minutes: number;
   /** Tonos suaves que marcan cada fase */
   cues: boolean;
+  /** Sonidos que se pueden mezclar */
+  sounds: { respiracion: boolean; latidos: boolean; om: boolean };
+  /** Frases bajo el círculo */
+  phrases: boolean;
 }
 
 export interface MorningCheck {
@@ -197,7 +203,21 @@ export interface Recipe {
   custom?: boolean;
 }
 
+export interface NutritionProfile {
+  sex: 'hombre' | 'mujer';
+  /** La edad se calcula sola a partir de esta fecha */
+  birthDate: DateKey;
+  heightCm: number;
+  weightKg: number;
+  bodyFat: number;
+  targetWeightKg: number;
+  targetBodyFat: number;
+  activity: 'sedentaria' | 'ligera' | 'moderada' | 'alta';
+  updatedAt?: string;
+}
+
 export interface FoodModule {
+  profile: NutritionProfile;
   cravings: FoodCraving[];
   meals: MealLog[];
   recipes: Recipe[];

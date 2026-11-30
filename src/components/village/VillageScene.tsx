@@ -23,7 +23,7 @@ const CLOTHES = ['#c9a27a', '#8fae8b', '#b98a6a', '#a7b7c9', '#d1b48c', '#9c8fb5
 const SKIN = ['#e3b994', '#c68f68', '#8d5a3b', '#f0caa5', '#a9724f', '#d9a57d'];
 
 /** Persona sencilla, sentada o de pie. */
-function Person({ x, y, s = 1, i, seated, facing = 1 }: { x: number; y: number; s?: number; i: number; seated?: boolean; facing?: 1 | -1 }) {
+export function Person({ x, y, s = 1, i, seated, facing = 1 }: { x: number; y: number; s?: number; i: number; seated?: boolean; facing?: 1 | -1 }) {
   const cloth = CLOTHES[i % CLOTHES.length];
   const skin = SKIN[i % SKIN.length];
   const hair = ['#3b2a20', '#1f1a17', '#6b4a33', '#8a6a3f', '#2b2b2b'][i % 5];
@@ -57,7 +57,7 @@ function Person({ x, y, s = 1, i, seated, facing = 1 }: { x: number; y: number; 
   );
 }
 
-function Hut({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+export function Hut({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
     <g transform={`translate(${x},${y}) scale(${s})`}>
       <ellipse cx={0} cy={4} rx={90} ry={12} fill="#000" opacity={0.16} />
@@ -72,7 +72,7 @@ function Hut({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   );
 }
 
-function Fire({ big, night }: { big: boolean; night: boolean }) {
+export function Fire({ big, night }: { big: boolean; night: boolean }) {
   return (
     <g>
       {night && <circle cx={0} cy={-20} r={big ? 190 : 140} fill="url(#fireGlow)" />}
@@ -92,7 +92,7 @@ function Fire({ big, night }: { big: boolean; night: boolean }) {
   );
 }
 
-function StoneRing() {
+export function StoneRing() {
   return (
     <g>
       {Array.from({ length: 10 }).map((_, k) => {
@@ -103,7 +103,7 @@ function StoneRing() {
   );
 }
 
-function Pot() {
+export function Pot() {
   return (
     <g transform="translate(0,-46)">
       <path d="M-38,-60 L0,-96 L38,-60" stroke="#6b4a33" strokeWidth={4} fill="none" />
@@ -119,7 +119,7 @@ function Pot() {
   );
 }
 
-function Tools() {
+export function Tools() {
   return (
     <g>
       <ellipse cx={0} cy={0} rx={40} ry={10} fill="#8d8a80" />
@@ -133,7 +133,7 @@ function Tools() {
   );
 }
 
-function Basket() {
+export function Basket() {
   const fruits: [number, number, string][] = [
     [-14, -24, '#e0533d'],
     [0, -28, '#f2a03d'],
@@ -156,7 +156,7 @@ function Basket() {
   );
 }
 
-function Garden({ crops, season }: { crops: number; season: Season }) {
+export function Garden({ crops, season }: { crops: number; season: Season }) {
   const leaf = season === 'invierno' ? '#9fb3a2' : season === 'otono' ? '#a7a34b' : '#5d9e4c';
   const kinds = ['calabaza', 'maiz', 'frijol', 'lechuga', 'zanahoria', 'tomate'];
   return (
@@ -207,7 +207,7 @@ function Garden({ crops, season }: { crops: number; season: Season }) {
   );
 }
 
-function FruitTree({ fruit, season }: { fruit: string; season: Season }) {
+export function FruitTree({ fruit, season }: { fruit: string; season: Season }) {
   return (
     <g>
       <TreeShape species="roble" season={season === 'invierno' ? 'invierno' : 'verano'} seed={0.3} />
@@ -220,7 +220,7 @@ function FruitTree({ fruit, season }: { fruit: string; season: Season }) {
   );
 }
 
-function Berries() {
+export function Berries() {
   return (
     <g>
       <ellipse cx={0} cy={-14} rx={34} ry={20} fill="#3f7d46" />
@@ -231,7 +231,7 @@ function Berries() {
   );
 }
 
-function Well() {
+export function Well() {
   return (
     <g>
       <ellipse cx={0} cy={4} rx={44} ry={8} fill="#000" opacity={0.15} />
@@ -247,7 +247,7 @@ function Well() {
   );
 }
 
-function Granary() {
+export function Granary() {
   return (
     <g>
       {[-40, -14, 14, 40].map((x) => (
@@ -266,7 +266,7 @@ function Granary() {
   );
 }
 
-function Mill() {
+export function Mill() {
   return (
     <g>
       <ellipse cx={0} cy={2} rx={42} ry={9} fill="#000" opacity={0.15} />
@@ -280,7 +280,7 @@ function Mill() {
   );
 }
 
-function Loom() {
+export function Loom() {
   const threads = ['#c2304a', '#f2c94c', '#5b8fd1', '#7fbf4a', '#e8892f', '#8e4fb0'];
   return (
     <g>
@@ -295,7 +295,7 @@ function Loom() {
   );
 }
 
-function Table() {
+export function Table() {
   return (
     <g>
       <ellipse cx={0} cy={6} rx={170} ry={14} fill="#000" opacity={0.15} />
@@ -314,7 +314,7 @@ function Table() {
   );
 }
 
-function Lantern({ night }: { night: boolean }) {
+export function Lantern({ night }: { night: boolean }) {
   return (
     <g>
       <line x1={0} y1={0} x2={0} y2={-80} stroke="#6b4a33" strokeWidth={4} />

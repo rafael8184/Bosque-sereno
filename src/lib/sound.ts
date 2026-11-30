@@ -6,6 +6,9 @@ export type SoundKind = 'tap' | 'commit' | 'surf' | 'water' | 'clear' | 'milesto
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+/** Bus para sonidos ambientales (olas, viento, fuego, respiración…): sin eco y con más presencia. */
+let ambience: GainNode | null = null;
+let analyser: AnalyserNode | null = null;
 let enabled = true;
 let volume = 0.6;
 
@@ -13,13 +16,66 @@ export function configureSound(opts: { enabled: boolean; volume: number }) {
   enabled = opts.enabled;
   volume = opts.volume;
   if (master && ctx) master.gain.setTargetAtTime(volume * 0.32, ctx.currentTime, 0.05);
+  if (ambience && ctx) ambience.gain.setTargetAtTime(volume * 2.6, ctx.currentTime, 0.05);
+}
+
+export function soundAllowed() {
+  return enabled && volume > 0;
+}
+
+/** iPhone: que el audio suene aunque el interruptor lateral esté en silencio (iOS 17+). */
+function preferPlaybackSession() {
+  try {
+    const nav = navigator as unknown as { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = 'playback';
+  } catch {
+    /* no disponible */
+  }
+}
+
+/** Debe llamarse dentro de un toque o clic: iOS solo permite activar el audio así. */
+export function unlockAudio() {
+  preferPlaybackSession();
+  const c = audio();
+  if (c && c.state !== 'running') void c.resume();
+}
+
+export function getAudio(): { ctx: AudioContext; out: GainNode } | null {
+  const c = audio();
+  if (!c || !ambience) return null;
+  return { ctx: c, out: ambience };
+}
+
+/** Nivel de salida actual (0..1). Útil para comprobar que de verdad suena. */
+export function outputLevel(): number {
+  if (!analyser) return 0;
+  const buf = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buf);
+  let sum = 0;
+  for (const v of buf) sum += v * v;
+  return Math.sqrt(sum / buf.length);
 }
 
 function audio() {
   if (!ctx) {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;
+    preferPlaybackSession();
     ctx = new AC();
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.connect(ctx.destination);
+    // Limitador suave: aunque se mezclen varios sonidos, nunca suena áspero
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -14;
+    limiter.knee.value = 8;
+    limiter.ratio.value = 6;
+    limiter.attack.value = 0.005;
+    limiter.release.value = 0.25;
+    limiter.connect(analyser);
+    ambience = ctx.createGain();
+    ambience.gain.value = volume * 2.6;
+    ambience.connect(limiter);
     master = ctx.createGain();
     master.gain.value = volume * 0.32;
     // Eco muy sutil para dar sensación de espacio
@@ -29,12 +85,12 @@ function audio() {
     fb.gain.value = 0.22;
     const wet = ctx.createGain();
     wet.gain.value = 0.25;
-    master.connect(ctx.destination);
+    master.connect(analyser);
     master.connect(delay);
     delay.connect(fb);
     fb.connect(delay);
     delay.connect(wet);
-    wet.connect(ctx.destination);
+    wet.connect(analyser);
   }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
@@ -165,81 +221,4 @@ export function breathCue(kind: 'inhala' | 'inhala2' | 'reten' | 'exhala' | 'pau
   }
 }
 
-export interface OceanControl {
-  setLevel(level: number): void;
-  stop(): void;
-}
-
-/**
- * Sonido de olas generado en tiempo real (ruido filtrado con un vaivén lento de ~8 s).
- * `setLevel` (0..1) sigue la intensidad de la ola del impulso: crece, llega a la cresta y se calma.
- */
-export function startOcean(): OceanControl | null {
-  if (!enabled || volume <= 0) return null;
-  const c = audio();
-  if (!c || !master) return null;
-  try {
-    const len = c.sampleRate * 4;
-    const buffer = c.createBuffer(2, len, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const data = buffer.getChannelData(ch);
-      let last = 0;
-      for (let i = 0; i < len; i++) {
-        last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; // ruido marrón: grave y suave
-        data[i] = last * 3.5;
-      }
-    }
-    const src = c.createBufferSource();
-    src.buffer = buffer;
-    src.loop = true;
-    const filter = c.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 600;
-    filter.Q.value = 0.4;
-    const swellGain = c.createGain();
-    swellGain.gain.value = 0;
-    const lfo = c.createOscillator();
-    lfo.frequency.value = 0.125;
-    const lfoDepth = c.createGain();
-    lfoDepth.gain.value = 0.1;
-    lfo.connect(lfoDepth);
-    lfoDepth.connect(swellGain.gain);
-    src.connect(filter);
-    filter.connect(swellGain);
-    swellGain.connect(master);
-    const t = c.currentTime;
-    swellGain.gain.setValueAtTime(0, t);
-    swellGain.gain.linearRampToValueAtTime(0.25, t + 2.5);
-    src.start();
-    lfo.start();
-    let stopped = false;
-    return {
-      setLevel(level) {
-        if (stopped) return;
-        const l = Math.min(1, Math.max(0, level));
-        const now = c.currentTime;
-        swellGain.gain.setTargetAtTime(0.14 + 0.32 * l, now, 1.5);
-        lfoDepth.gain.setTargetAtTime(0.06 + 0.14 * l, now, 1.5);
-        filter.frequency.setTargetAtTime(380 + 900 * l, now, 1.5);
-      },
-      stop() {
-        if (stopped) return;
-        stopped = true;
-        const now = c.currentTime;
-        swellGain.gain.cancelScheduledValues(now);
-        swellGain.gain.setTargetAtTime(0, now, 0.5);
-        window.setTimeout(() => {
-          try {
-            src.stop();
-            lfo.stop();
-            swellGain.disconnect();
-          } catch {
-            /* ya detenido */
-          }
-        }, 2500);
-      },
-    };
-  } catch {
-    return null;
-  }
-}
+export { startAmbience as startOcean, type AmbienceControl as OceanControl } from './ambience';

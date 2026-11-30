@@ -8,6 +8,7 @@ import { play } from '../lib/sound';
 import type { CravingKind, HaltKey } from '../types';
 import { Surf } from './SOS';
 import { useVillageActions } from './useVillage';
+import { useAllRecipes } from './Nutrition';
 
 type Step = 'que' | 'hambre' | 'comer' | 'ola' | 'accion';
 
@@ -28,7 +29,8 @@ export function FoodSOS() {
   const [intensity, setIntensity] = useState<number | undefined>();
   const recorded = useRef(false);
 
-  const quickRecipes = useMemo(() => [...data.food.recipes].sort((a, b) => a.minutes - b.minutes).slice(0, 3), [data.food.recipes]);
+  const all = useAllRecipes();
+  const quickRecipes = useMemo(() => all.filter((r) => r.cat !== 'snack' && r.minutes <= 10).slice(0, 3), [all]);
   const messages = useMemo(() => {
     const personal = data.compass.whys.map((w) => `Recuerda tu porqué: ${w}`);
     return FOOD_PHRASES.flatMap((p, i) => (personal.length && i % 3 === 2 ? [p, personal[i % personal.length]] : [p]));

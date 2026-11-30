@@ -1,22 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChefHat, Clock, Flame, Lock, Plus, Soup, Sparkles, Timer, Trash2, Utensils } from 'lucide-react';
+import { Check, ChefHat, Clock, Flame, Lock, Plus, Soup, Sparkles, Timer, Utensils } from 'lucide-react';
 import { useStore } from '../store';
-import { Chip, Modal, ProgressBar, SectionTitle, cx } from '../components/ui';
-import { VillageScene } from '../components/village/VillageScene';
+import { Modal, ProgressBar, SectionTitle, cx } from '../components/ui';
+import { ForestScene } from '../components/forest/ForestScene';
+import { buildForest } from '../lib/forest';
+import { computeHours } from '../lib/hours';
 import { buildVillage } from '../lib/village';
 import { COOK_STARTERS, CRAVINGS, VILLAGE_STAGES } from '../content/food';
 import { dayPhase, formatDateTime, seasonFor } from '../lib/dates';
 import { uid } from '../lib/data';
 import { play } from '../lib/sound';
-import type { Recipe } from '../types';
+import { NutritionPlan, RecipeBook, useAllRecipes } from './Nutrition';
 import { useVillageActions } from './useVillage';
 
 /** "Me da pereza cocinar": empezar con 2 minutos y un solo paso. */
 function CookStarter({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { data } = useStore();
   const { logMeal } = useVillageActions();
-  const recipes = useMemo(() => [...data.food.recipes].sort((a, b) => a.minutes - b.minutes), [data.food.recipes]);
-  const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const all = useAllRecipes();
+  const recipes = useMemo(() => all.filter((r) => r.cat !== 'snack').sort((a, b) => a.minutes - b.minutes), [all]);
+  void data;
+  const [recipe, setRecipe] = useState<{ name: string; minutes: number; steps: string[] } | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [done, setDone] = useState<number[]>([]);
@@ -50,7 +54,7 @@ function CookStarter({ open, onClose }: { open: boolean; onClose: () => void }) 
             No tienes que cocinar. Solo empezar 2 minutos.
           </h2>
           <p className="mt-2 text-sm text-muted">Elige la receta que menos te cueste hoy:</p>
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 max-h-[50vh] space-y-2 overflow-y-auto pr-1">
             {recipes.map((r) => (
               <button key={r.id} className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface2/50 px-4 py-3 text-left hover:border-moss/50" onClick={() => setRecipe(r)}>
                 <Soup size={18} className="shrink-0 text-moss" />
@@ -116,7 +120,7 @@ function CookStarter({ open, onClose }: { open: boolean; onClose: () => void }) 
 }
 
 function MealModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { data } = useStore();
+  const all = useAllRecipes();
   const { logMeal } = useVillageActions();
   const [recipe, setRecipe] = useState('');
   const [note, setNote] = useState('');
@@ -126,13 +130,20 @@ function MealModal({ open, onClose }: { open: boolean; onClose: () => void }) {
         ¿Qué cocinaste?
       </h2>
       <p className="mt-1 text-sm text-muted">Cualquier cosa casera cuenta, aunque sea sencilla.</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {data.food.recipes.map((r) => (
-          <Chip key={r.id} on={recipe === r.name} onClick={() => setRecipe(recipe === r.name ? '' : r.name)}>
-            {r.name}
-          </Chip>
+      <select className="field mt-4" value={recipe} onChange={(e) => setRecipe(e.target.value)} aria-label="Receta">
+        <option value="">Elige una receta (opcional)</option>
+        {(['desayuno', 'almuerzo', 'snack', 'mia'] as const).map((c) => (
+          <optgroup key={c} label={c === 'desayuno' ? 'Desayunos' : c === 'almuerzo' ? 'Almuerzos y cenas' : c === 'snack' ? 'Snacks' : 'Mis recetas'}>
+            {all
+              .filter((r) => r.cat === c)
+              .map((r) => (
+                <option key={r.id} value={r.name}>
+                  {r.name}
+                </option>
+              ))}
+          </optgroup>
         ))}
-      </div>
+      </select>
       <input className="field mt-4" placeholder="Otra cosa (opcional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} />
       <button
         className="btn-primary mt-5 w-full"
@@ -146,61 +157,6 @@ function MealModal({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Utensils size={18} /> Guardar (+1 cultivo en el huerto)
       </button>
     </Modal>
-  );
-}
-
-function RecipeEditor() {
-  const { data, update } = useStore();
-  const [name, setName] = useState('');
-  const [minutes, setMinutes] = useState(15);
-  const [steps, setSteps] = useState('');
-  return (
-    <div className="card p-5">
-      <div className="label mb-3">Mis recetas fáciles</div>
-      <div className="space-y-2">
-        {data.food.recipes.map((r) => (
-          <div key={r.id} className="group flex items-start gap-3 rounded-xl border border-line bg-surface2/40 px-4 py-3">
-            <Soup size={18} className="mt-0.5 shrink-0 text-moss" />
-            <div className="flex-1">
-              <div className="font-bold">
-                {r.name} <span className="text-sm font-semibold text-faint">· {r.minutes} min</span>
-              </div>
-              <div className="text-sm text-muted">{r.steps.join(' → ')}</div>
-            </div>
-            <button className="opacity-0 transition group-hover:opacity-100" aria-label="Eliminar receta" onClick={() => update((d) => void (d.food.recipes = d.food.recipes.filter((x) => x.id !== r.id)))}>
-              <Trash2 size={16} className="text-faint" />
-            </button>
-          </div>
-        ))}
-      </div>
-      <div className="mt-4 space-y-2 rounded-xl bg-surface2/50 p-3">
-        <div className="text-sm font-bold">Añadir receta</div>
-        <div className="flex gap-2">
-          <input className="field" placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
-          <input className="field !w-24" type="number" min={1} max={120} value={minutes} onChange={(e) => setMinutes(Number(e.target.value) || 15)} aria-label="Minutos" />
-        </div>
-        <textarea className="field min-h-[72px] resize-none" placeholder="Un paso por línea" value={steps} onChange={(e) => setSteps(e.target.value)} />
-        <button
-          className="btn-soft !py-2"
-          disabled={!name.trim()}
-          onClick={() => {
-            update((d) =>
-              void d.food.recipes.push({
-                id: uid('rc'),
-                name: name.trim(),
-                minutes,
-                steps: steps.split('\n').map((x) => x.trim()).filter(Boolean),
-                custom: true,
-              }),
-            );
-            setName('');
-            setSteps('');
-          }}
-        >
-          <Plus size={16} /> Guardar receta
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -249,7 +205,8 @@ function Barriers() {
 }
 
 export function Village() {
-  const { data, now, openSOS } = useStore();
+  const { data, now, openSOS, progress } = useStore();
+  const forest = useMemo(() => buildForest(data, progress, computeHours(data, now)), [data, progress, now]);
   const [meal, setMeal] = useState(false);
   const [cook, setCook] = useState(false);
   const village = useMemo(() => buildVillage(data), [data]);
@@ -270,7 +227,14 @@ export function Village() {
       </SectionTitle>
 
       <section className="card relative overflow-hidden !p-0">
-        <VillageScene village={village} phase={phase} season={season} className="block h-[clamp(260px,44vh,480px)] w-full" />
+        <ForestScene
+          model={forest}
+          phase={phase}
+          season={season}
+          now={now}
+          view={{ x: 930, y: 420, w: 670, h: 300 }}
+          className="block h-[clamp(260px,44vh,480px)] w-full"
+        />
         <div className="pointer-events-none absolute left-3 top-3 rounded-2xl bg-black/40 px-4 py-2.5 text-white backdrop-blur sm:left-4 sm:top-4">
           <div className="text-[11px] font-bold uppercase tracking-wide text-white/70">Victorias</div>
           <div className="text-3xl font-extrabold leading-none">{village.wins}</div>
@@ -372,7 +336,8 @@ export function Village() {
           )}
         </div>
       </div>
-      <RecipeEditor />
+      <NutritionPlan />
+      <RecipeBook />
 
       <MealModal open={meal} onClose={() => setMeal(false)} />
       <CookStarter open={cook} onClose={() => setCook(false)} />

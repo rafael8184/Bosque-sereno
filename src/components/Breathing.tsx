@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Bell, BellOff, Minus, Pause, Play, Plus, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, AudioLines, Bell, HeartPulse, Minus, Pause, Play, Plus, Quote, SlidersHorizontal, Wind } from 'lucide-react';
+import { breathSound, omSound, startHeartbeat } from '../lib/ambience';
+import { BREATH_PHRASES } from '../content/breathPhrases';
 import { useStore } from '../store';
 import { BREATH_PATTERNS, PHASE_TEXT, phaseAt, stepsFor, targetScale, type BreathKind } from '../content/breathing';
 import { breathCue, play } from '../lib/sound';
@@ -75,7 +77,20 @@ export function Breathing({
     if (paused || finished || lastPhase.current === id) return;
     lastPhase.current = id;
     if (prefs.cues) breathCue(ph.step.kind, ph.step.secs);
-  }, [ph.cycleNo, ph.index, ph.step, paused, finished, prefs.cues]);
+    if (prefs.sounds.respiracion) breathSound(ph.step.kind, ph.step.secs);
+    if (prefs.sounds.om && ph.step.kind === 'exhala') omSound(ph.step.secs);
+  }, [ph.cycleNo, ph.index, ph.step, paused, finished, prefs.cues, prefs.sounds.respiracion, prefs.sounds.om]);
+
+  // Latidos de fondo mientras se respira
+  useEffect(() => {
+    if (!prefs.sounds.latidos || paused || finished) return;
+    const h = startHeartbeat();
+    return () => h?.stop();
+  }, [prefs.sounds.latidos, paused, finished]);
+
+  // Frases que cambian suavemente cada ~9 s
+  const phraseOrder = useMemo(() => [...BREATH_PHRASES].sort(() => Math.random() - 0.5), []);
+  const phrase = phraseOrder[Math.floor(elapsed / 9) % phraseOrder.length];
 
   const doneOnce = useRef(false);
   useEffect(() => {
@@ -218,6 +233,18 @@ export function Breathing({
         </div>
       </div>
 
+      {/* Frase del momento (debajo, sin tapar el círculo) */}
+      {prefs.phrases && (
+        <div className="mt-5 flex min-h-[4.5rem] w-full max-w-lg items-center justify-center">
+          <p key={phrase.text} className={cx('text-center font-serif text-lg italic leading-relaxed animate-fade-up sm:text-xl', dark ? 'text-white/90' : 'text-ink/90')}>
+            «{phrase.text}»
+            <span className={cx('mt-1 block font-sans text-[10px] font-bold not-italic uppercase tracking-[0.2em]', dark ? 'text-white/35' : 'text-faint')}>
+              {phrase.source}
+            </span>
+          </p>
+        </div>
+      )}
+
       {/* Duración y controles */}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
         <span className={cx('text-sm font-semibold', muted)}>Duración:</span>
@@ -234,6 +261,39 @@ export function Breathing({
           </button>
         ))}
       </div>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2" aria-label="Sonidos (se pueden mezclar)">
+        <span className={cx('text-sm font-semibold', muted)}>Sonidos:</span>
+        {(
+          [
+            ['respiracion', 'Respiración', Wind],
+            ['latidos', 'Latidos', HeartPulse],
+            ['om', 'Om', AudioLines],
+            ['cues', 'Tonos', Bell],
+            ['phrases', 'Frases', Quote],
+          ] as const
+        ).map(([k, label, Icon]) => {
+          const on = k === 'cues' ? prefs.cues : k === 'phrases' ? prefs.phrases : prefs.sounds[k];
+          return (
+            <button
+              key={k}
+              aria-pressed={on}
+              onClick={() =>
+                setPrefs((b) => {
+                  if (k === 'cues') b.cues = !b.cues;
+                  else if (k === 'phrases') b.phrases = !b.phrases;
+                  else b.sounds[k] = !b.sounds[k];
+                })
+              }
+              className={cx(
+                'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold transition',
+                on ? (dark ? 'bg-white text-slate-900' : 'bg-moss text-bg') : dark ? 'bg-white/10 text-white/70' : 'bg-surface2 text-muted',
+              )}
+            >
+              <Icon size={14} /> {label}
+            </button>
+          );
+        })}
+      </div>
       <div className={cx('mt-4 flex flex-wrap items-center justify-center gap-3', muted)}>
         {total > 0 && <span className="font-mono text-lg">{fmt(total - elapsed)}</span>}
         <button
@@ -242,14 +302,6 @@ export function Breathing({
           aria-label={paused ? 'Reanudar' : 'Pausar'}
         >
           {paused ? <Play size={18} /> : <Pause size={18} />}
-        </button>
-        <button
-          className={cx('grid h-11 w-11 place-items-center rounded-full', dark ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-surface2 text-ink')}
-          onClick={() => setPrefs((b) => void (b.cues = !b.cues))}
-          aria-label={prefs.cues ? 'Silenciar la guía sonora' : 'Activar la guía sonora'}
-          title={prefs.cues ? 'Guía sonora activada' : 'Guía sonora apagada'}
-        >
-          {prefs.cues ? <Bell size={18} /> : <BellOff size={18} />}
         </button>
         {prefs.pattern === 'personalizado' && (
           <button

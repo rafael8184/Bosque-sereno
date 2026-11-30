@@ -1,5 +1,5 @@
-import type { AppData, BreathPatternKey, BreathSettings, CravingKind, FoodCraving, FoodModule, FrictionItem, HaltKey, Settings, StepJournal } from '../types';
-import { FOOD_BARRIERS, RECIPE_SEEDS } from '../content/food';
+import type { AppData, BreathPatternKey, BreathSettings, CravingKind, FoodCraving, FoodModule, FrictionItem, HaltKey, NutritionProfile, Settings, StepJournal } from '../types';
+import { FOOD_BARRIERS } from '../content/food';
 import { FRICTION_DEFAULTS } from '../content/habits';
 import { isValidKey, logicalTodayKey } from './dates';
 
@@ -25,14 +25,47 @@ export function defaultSettings(): Settings {
     breath: defaultBreath(),
     waveSound: true,
     foodEnabled: false,
+    surfScene: 'ola',
+  };
+}
+
+export function defaultProfile(): NutritionProfile {
+  return {
+    sex: 'hombre',
+    birthDate: '1991-04-12',
+    heightCm: 167,
+    weightKg: 78,
+    bodyFat: 28,
+    targetWeightKg: 68,
+    targetBodyFat: 15,
+    activity: 'ligera',
+  };
+}
+
+const numIn = (v: unknown, min: number, max: number, def: number) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : def);
+
+function normalizeProfile(v: unknown): NutritionProfile {
+  const d = defaultProfile();
+  if (!isObj(v)) return d;
+  return {
+    sex: v.sex === 'mujer' ? 'mujer' : 'hombre',
+    birthDate: isValidKey(v.birthDate) ? v.birthDate : d.birthDate,
+    heightCm: numIn(v.heightCm, 120, 230, d.heightCm),
+    weightKg: numIn(v.weightKg, 35, 250, d.weightKg),
+    bodyFat: numIn(v.bodyFat, 3, 60, d.bodyFat),
+    targetWeightKg: numIn(v.targetWeightKg, 35, 250, d.targetWeightKg),
+    targetBodyFat: numIn(v.targetBodyFat, 3, 60, d.targetBodyFat),
+    activity: (['sedentaria', 'ligera', 'moderada', 'alta'].includes(str(v.activity)) ? v.activity : d.activity) as NutritionProfile['activity'],
+    updatedAt: typeof v.updatedAt === 'string' ? v.updatedAt : undefined,
   };
 }
 
 export function defaultFood(): FoodModule {
   return {
+    profile: defaultProfile(),
     cravings: [],
     meals: [],
-    recipes: RECIPE_SEEDS.map((r, i) => ({ id: `rc_${i}`, name: r.name, minutes: r.minutes, steps: [...r.steps] })),
+    recipes: [],
     barriers: FOOD_BARRIERS.map((label, i) => ({ id: `fb_${i}`, label, done: false })),
   };
 }
@@ -43,6 +76,7 @@ function normalizeFood(v: unknown): FoodModule {
   const d = defaultFood();
   if (!isObj(v)) return d;
   return {
+    profile: normalizeProfile(v.profile),
     cravings: arr<Record<string, unknown>>(v.cravings)
       .filter(isObj)
       .map((c) => ({
@@ -67,7 +101,8 @@ function normalizeFood(v: unknown): FoodModule {
             steps: arr<string>(r.steps).filter((x) => typeof x === 'string'),
             custom: Boolean(r.custom),
           }))
-          .filter((r) => r.name)
+          // Las 7 recetas de ejemplo de la versión 1.3 ahora viven en el recetario
+          .filter((r) => r.name && (r.custom || !/^rc_\d+$/.test(r.id)))
       : d.recipes,
     barriers: Array.isArray(v.barriers)
       ? arr<Record<string, unknown>>(v.barriers)
@@ -79,7 +114,14 @@ function normalizeFood(v: unknown): FoodModule {
 }
 
 export function defaultBreath(): BreathSettings {
-  return { pattern: 'suspiro', custom: { inhala: 4, inhala2: 0, reten: 2, exhala: 6, pausa: 1 }, minutes: 1, cues: true };
+  return {
+    pattern: 'suspiro',
+    custom: { inhala: 4, inhala2: 0, reten: 2, exhala: 6, pausa: 1 },
+    minutes: 1,
+    cues: true,
+    sounds: { respiracion: true, latidos: false, om: false },
+    phrases: true,
+  };
 }
 
 const BREATH_KEYS: BreathPatternKey[] = ['suspiro', 'calma', 'coherente', 'cuadrada', 'relajante', 'personalizado'];
@@ -101,6 +143,10 @@ function normalizeBreath(v: unknown): BreathSettings {
     },
     minutes: [0, 1, 2, 3, 5, 10].includes(v.minutes as number) ? (v.minutes as number) : d.minutes,
     cues: v.cues !== false,
+    sounds: isObj(v.sounds)
+      ? { respiracion: v.sounds.respiracion !== false, latidos: Boolean(v.sounds.latidos), om: Boolean(v.sounds.om) }
+      : d.sounds,
+    phrases: v.phrases !== false,
   };
 }
 
@@ -166,6 +212,7 @@ export function normalizeData(input: unknown): AppData {
     breath: normalizeBreath(s.breath),
     waveSound: s.waveSound !== false,
     foodEnabled: Boolean(s.foodEnabled),
+    surfScene: s.surfScene === 'nubes' || s.surfScene === 'fogata' ? s.surfScene : 'ola',
   };
 
   const days: AppData['days'] = {};

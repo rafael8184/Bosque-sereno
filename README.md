@@ -10,8 +10,8 @@ Hay dos opciones; elige **una**:
 
 | Archivo | Qué hace |
 |---|---|
-| `Bosque-Sereno-Instalador-1.3.0.exe` | **Recomendado.** Doble clic → *Siguiente* → *Instalar* → *Terminar*. Crea un acceso directo **"Bosque Sereno"** en el Escritorio y en el menú Inicio. No pide permisos de administrador. |
-| `Bosque-Sereno-Portable-1.3.0.exe` | Sin instalar: doble clic y se abre. Puedes guardarlo en el Escritorio o en una memoria USB. |
+| `Bosque-Sereno-Instalador-1.4.0.exe` | **Recomendado.** Doble clic → *Siguiente* → *Instalar* → *Terminar*. Crea un acceso directo **"Bosque Sereno"** en el Escritorio y en el menú Inicio. No pide permisos de administrador. |
+| `Bosque-Sereno-Portable-1.4.0.exe` | Sin instalar: doble clic y se abre. Puedes guardarlo en el Escritorio o en una memoria USB. |
 
 **Aviso de Windows SmartScreen:** como la app no tiene firma digital comercial, la primera vez Windows puede mostrar *"Windows protegió su PC"*. Pulsa **Más información → Ejecutar de todas formas**. Solo ocurre la primera vez.
 

@@ -23,6 +23,7 @@ module.exports = {
       },
       fontFamily: {
         sans: ['"Nunito Variable"', '"Segoe UI"', 'system-ui', 'sans-serif'],
+        serif: ['"Lora Variable"', 'Georgia', 'serif'],
       },
       borderRadius: {
         xl2: '1.25rem',

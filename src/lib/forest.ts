@@ -1,6 +1,7 @@
 import type { AppData, DateKey, DayRecord, UrgeEvent } from '../types';
 import type { Progress } from './progress';
 import { HOURS_PER_TREE, type HoursInfo } from './hours';
+import { buildVillage, type VillageModel } from './village';
 import { logicalTodayKey } from './dates';
 import {
   FAUNA,
@@ -66,6 +67,7 @@ export interface FlowerModel {
 }
 
 export interface ForestModel {
+  village: VillageModel | null;
   trees: TreeModel[];
   seedling: { x: number; y: number; scale: number; progress: number; nextAt: number } | null;
   flowers: FlowerModel[];
@@ -105,7 +107,14 @@ export const STREAM_PATH: [number, number][] = [
   [560, 720],
 ];
 
-export const POND = { cx: 1235, cy: 642, rx: 175, ry: 38 };
+export const POND = { cx: 700, cy: 676, rx: 150, ry: 30 };
+/** Claro del bosque donde vive la aldea (módulo Mi Aldea). */
+export const VILLAGE_AREA = { cx: 1310, cy: 610, rx: 300, ry: 135 };
+export function inVillage(x: number, y: number, margin = 0) {
+  const ex = (x - VILLAGE_AREA.cx) / (VILLAGE_AREA.rx + margin);
+  const ey = (y - VILLAGE_AREA.cy) / (VILLAGE_AREA.ry + margin * 0.5);
+  return ex * ex + ey * ey < 1;
+}
 
 function distToSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
   const dx = bx - ax;
@@ -128,6 +137,8 @@ function isReserved(x: number, y: number) {
   const ex = (x - POND.cx) / (POND.rx + 50);
   const ey = (y - POND.cy) / (POND.ry + 34);
   if (ex * ex + ey * ey < 1) return true;
+  // claro de la aldea
+  if (inVillage(x, y, 30)) return true;
   return false;
 }
 
@@ -302,6 +313,7 @@ function flowerPosition(i: number) {
     const ex = (x - POND.cx) / (POND.rx + 20);
     const ey = (y - POND.cy) / (POND.ry + 16);
     if (ex * ex + ey * ey < 1) continue;
+    if (inVillage(x, y, 10)) continue;
     return { x, y };
   }
   return { x: 60 + (i % 20) * 70, y: 700 };
@@ -386,7 +398,7 @@ export function buildForest(data: AppData, progress: Progress, hours: HoursInfo)
   const landscape = new Set<LandscapeKey>(MILESTONES.filter((m) => total >= m.days).map((m) => m.element));
   const fauna = new Set<FaunaUnlock['key']>(FAUNA.filter((f) => progress.surfed >= f.surfs).map((f) => f.key));
 
-  const STONE_SPOTS = [130, 260, 640, 760, 900, 1010, 1470, 1540, 205, 700, 960, 1500, 80, 840, 590];
+  const STONE_SPOTS = [70, 120, 170, 220, 270, 320, 370, 880, 920, 960, 95, 145, 195, 245, 295];
   const stoneCount = Math.min(STONE_SPOTS.length, data.friction.filter((f) => f.done).length);
   const stones = STONE_SPOTS.slice(0, stoneCount).map((x, i) => ({
     x,
@@ -394,5 +406,6 @@ export function buildForest(data: AppData, progress: Progress, hours: HoursInfo)
     s: 0.85 + hash(i + 9) * 0.35,
   }));
 
-  return { trees, seedling, flowers, landscape, fauna, stones, fog: progress.fog };
+  const village = data.settings.foodEnabled ? buildVillage(data) : null;
+  return { trees, seedling, flowers, landscape, fauna, stones, fog: progress.fog, village };
 }

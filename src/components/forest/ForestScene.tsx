@@ -3,9 +3,12 @@ import type { DayPhase, Season } from '../../lib/dates';
 import { HORIZON, POND, SCENE_H, SCENE_W, STREAM_PATH, hash, type FlowerModel, type ForestModel, type TreeModel } from '../../lib/forest';
 import { GROUND, PHASE_TINT, SKY } from './palette';
 import { TreeShape } from './Trees';
+import { VillageLayer } from './VillageLayer';
 
 interface Props {
   model: ForestModel;
+  /** Zona del paisaje a mostrar (por defecto todo). Ej.: la aldea en "Mi Aldea". */
+  view?: { x: number; y: number; w: number; h: number };
   phase: DayPhase;
   season: Season;
   now: Date;
@@ -167,12 +170,12 @@ function Ferns() {
 
 function PathStones() {
   const stones: [number, number, number][] = [
-    [820, 712, 22],
-    [800, 690, 19],
-    [826, 670, 16],
-    [806, 652, 13],
-    [822, 636, 11],
-    [810, 622, 9],
+    [955, 712, 21],
+    [1000, 699, 19],
+    [1044, 688, 17],
+    [1088, 678, 15],
+    [1130, 668, 13],
+    [1168, 659, 11],
   ];
   return (
     <g>
@@ -317,7 +320,7 @@ function Fireflies({ visible }: { visible: number }) {
 
 function Rabbit() {
   return (
-    <g transform="translate(1000,690)">
+    <g transform="translate(900,694)">
       <ellipse cx={0} cy={-8} rx={13} ry={9} fill="#c9b8a3" />
       <circle cx={10} cy={-16} r={6.5} fill="#c9b8a3" />
       <ellipse cx={9} cy={-28} rx={2.4} ry={8} fill="#c9b8a3" transform="rotate(-10 9 -28)" />
@@ -330,7 +333,7 @@ function Rabbit() {
 
 function Deer() {
   return (
-    <g transform="translate(1110,470) scale(0.9)">
+    <g transform="translate(640,452) scale(0.9)">
       <ellipse cx={0} cy={-20} rx={22} ry={10} fill="#a8774c" />
       <path d="M16,-26 L24,-46 L30,-44 L24,-24 Z" fill="#a8774c" />
       <ellipse cx={30} cy={-48} rx={8} ry={5} fill="#a8774c" />
@@ -346,7 +349,7 @@ function Deer() {
 
 function Fox() {
   return (
-    <g transform="translate(690,694)">
+    <g transform="translate(230,692)">
       <path d="M-14,-6 Q-34,-12 -38,-24 Q-26,-14 -12,-12 Z" fill="#d9773a" />
       <path d="M-38,-24 Q-36,-20 -32,-19 Z" fill="#fff" />
       <ellipse cx={0} cy={-10} rx={15} ry={8} fill="#d9773a" />
@@ -363,7 +366,7 @@ function Fox() {
 
 function Owl({ night }: { night: boolean }) {
   return (
-    <g transform="translate(1520,676)">
+    <g transform="translate(120,664)">
       <rect x={-14} y={-14} width={28} height={16} rx={3} fill="#6b4a33" />
       <ellipse cx={0} cy={-14} rx={14} ry={3} fill="#8a6445" />
       <ellipse cx={0} cy={-30} rx={10} ry={14} fill="#8a6a4e" />
@@ -476,7 +479,7 @@ function TreeNode({ t, season, recent, onTree, still }: { t: TreeModel; season: 
   );
 }
 
-function ForestSceneImpl({ model, phase, season, now, onTree, onFlower, className }: Props) {
+function ForestSceneImpl({ model, phase, season, now, onTree, onFlower, className, view }: Props) {
   const g = GROUND[season];
   const sky = SKY[phase];
   const tint = PHASE_TINT[phase];
@@ -494,7 +497,7 @@ function ForestSceneImpl({ model, phase, season, now, onTree, onFlower, classNam
   const staticTrees = model.trees.filter((t) => !t.sway && !isRecentTree(t));
   const livelyTrees = model.trees.filter((t) => t.sway || isRecentTree(t));
   const svgProps = {
-    viewBox: `0 0 ${SCENE_W} ${SCENE_H}`,
+    viewBox: view ? `${view.x} ${view.y} ${view.w} ${view.h}` : `0 0 ${SCENE_W} ${SCENE_H}`,
     preserveAspectRatio: 'xMidYMid slice',
     className: 'absolute inset-0 h-full w-full',
   } as const;
@@ -535,6 +538,14 @@ function ForestSceneImpl({ model, phase, season, now, onTree, onFlower, classNam
         <radialGradient id="fireflyGlow">
           <stop offset="0" stopColor="#fff7a8" stopOpacity="0.95" />
           <stop offset="1" stopColor="#fff7a8" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="villageFireGlow">
+          <stop offset="0" stopColor="#ffb45e" stopOpacity="0.6" />
+          <stop offset="1" stopColor="#ffb45e" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="fireGlow">
+          <stop offset="0" stopColor="#ffb45e" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#ffb45e" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="milestoneGlow">
           <stop offset="0" stopColor="#ffe08a" stopOpacity="0.55" />
@@ -596,6 +607,7 @@ function ForestSceneImpl({ model, phase, season, now, onTree, onFlower, classNam
         {staticTrees.map((t) => (
           <TreeNode key={t.id} t={t} season={season} recent={false} onTree={onTree} still />
         ))}
+        {model.village && <VillageLayer village={model.village} season={season} night={night} part="quieta" />}
         {model.stones.map((s, i) => (
           <g key={i} transform={`translate(${s.x},${s.y}) scale(${s.s})`}>
             <title>Piedra guardiana: una barrera activa</title>
@@ -648,6 +660,7 @@ function ForestSceneImpl({ model, phase, season, now, onTree, onFlower, classNam
             </g>
           </g>
         )}
+        {model.village && <VillageLayer village={model.village} season={season} night={night} part="fuego" />}
         <Seasonal season={season} />
       </svg>
 
@@ -659,6 +672,7 @@ function ForestSceneImpl({ model, phase, season, now, onTree, onFlower, classNam
         {fauna('aves') && !night && <Birds />}
         {has('mariposas') && phase === 'dia' && <Butterflies />}
         {fauna('luciernagas') && <Fireflies visible={night ? 1 : dusk ? 0.6 : 0} />}
+        {model.village && <VillageLayer village={model.village} season={season} night={night} part="brillo" />}
         <Fog active={model.fog} />
       </svg>
     </div>

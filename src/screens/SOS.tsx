@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, CloudRain, Compass, Flame, Flower2, RotateCcw, Volume2, VolumeX, Waves, Wind, X } from 'lucide-react';
+import { ArrowRight, Cloud, CloudRain, Compass, Flame, Flower2, RotateCcw, Volume2, VolumeX, Waves, Wind, X } from 'lucide-react';
 import { FoodSOS } from './FoodSOS';
 import { useStore } from '../store';
 import { useReward } from '../components/Rewards';
@@ -7,7 +7,9 @@ import { Breathing } from '../components/Breathing';
 import { StepDots, cx } from '../components/ui';
 import { HALT, HALT_BY_KEY, GENERAL_ACTIONS } from '../content/halt';
 import { DEFUSION_PHRASES } from '../content/act';
-import { play, startOcean, type OceanControl } from '../lib/sound';
+import { play } from '../lib/sound';
+import { startAmbience, type AmbienceControl } from '../lib/ambience';
+import { CloudsScene, FireScene, envelope } from '../components/SurfScenes';
 import { uid } from '../lib/data';
 import type { HaltKey } from '../types';
 
@@ -49,10 +51,6 @@ function BreathStep({ onDone }: { onDone: () => void }) {
 }
 
 // ---------- Paso 2: Surf del impulso ----------
-function envelope(t: number) {
-  if (t < 0.35) return 0.25 + 0.75 * Math.sin(((t / 0.35) * Math.PI) / 2);
-  return 0.12 + 0.88 * Math.cos((((t - 0.35) / 0.65) * Math.PI) / 2);
-}
 
 function Wave({ startedAt, total, reduced }: { startedAt: number; total: number; reduced: boolean }) {
   const pathRef = useRef<SVGPathElement>(null);
@@ -129,17 +127,19 @@ export function Surf({
   const { data, update } = useStore();
   const done = elapsed >= SURF_TOTAL;
 
-  // Sonido de olas que sigue la intensidad de la ola
+  // Sonido (olas, viento o fuego) que sigue la intensidad del impulso
+  const scene = data.settings.surfScene;
   const soundOn = data.settings.waveSound && data.settings.sound;
-  const ocean = useRef<OceanControl | null>(null);
+  const ocean = useRef<AmbienceControl | null>(null);
   useEffect(() => {
     if (!soundOn) return;
-    ocean.current = startOcean();
+    ocean.current = startAmbience(scene === 'nubes' ? 'viento' : scene === 'fogata' ? 'fuego' : 'ola');
+    ocean.current?.setLevel(envelope(0));
     return () => {
       ocean.current?.stop();
       ocean.current = null;
     };
-  }, [soundOn, wave]);
+  }, [soundOn, wave, scene]);
   useEffect(() => {
     ocean.current?.setLevel(envelope(Math.min(1, elapsed / SURF_TOTAL)));
   }, [Math.floor(elapsed)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -178,16 +178,45 @@ export function Surf({
         ))}
       </div>
 
-      <div className="relative mt-4 w-full overflow-hidden rounded-3xl bg-white/5">
-        <Wave startedAt={startedAt} total={SURF_TOTAL} reduced={data.settings.reducedMotion} />
+      <div className="mt-5 flex gap-2" role="radiogroup" aria-label="Escena">
+        {(
+          [
+            ['ola', 'Ola', Waves],
+            ['nubes', 'Nubes pasando', Cloud],
+            ['fogata', 'Fogata', Flame],
+          ] as const
+        ).map(([k, label, Icon]) => (
+          <button
+            key={k}
+            role="radio"
+            aria-checked={scene === k}
+            onClick={() => update((d) => void (d.settings.surfScene = k))}
+            className={cx(
+              'flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition',
+              scene === k ? 'bg-white text-slate-900' : 'bg-white/10 text-white/80 hover:bg-white/20',
+            )}
+          >
+            <Icon size={16} /> {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="relative mt-3 w-full overflow-hidden rounded-3xl bg-white/5">
+        {scene === 'nubes' ? (
+          <CloudsScene startedAt={startedAt} total={SURF_TOTAL} reduced={data.settings.reducedMotion} />
+        ) : scene === 'fogata' ? (
+          <FireScene startedAt={startedAt} total={SURF_TOTAL} reduced={data.settings.reducedMotion} />
+        ) : (
+          <Wave startedAt={startedAt} total={SURF_TOTAL} reduced={data.settings.reducedMotion} />
+        )}
         <div className="absolute left-5 top-4 font-mono text-2xl font-bold text-white/90">{fmt(SURF_TOTAL - elapsed)}</div>
         <button
           className="absolute right-4 top-3 flex items-center gap-2 rounded-full bg-black/25 px-3 py-2 text-sm font-bold text-white/85 backdrop-blur hover:bg-black/40"
           onClick={() => update((d) => void (d.settings.waveSound = !d.settings.waveSound))}
-          aria-label={data.settings.waveSound ? 'Silenciar las olas' : 'Activar el sonido de las olas'}
+          aria-label={data.settings.waveSound ? 'Silenciar' : 'Activar el sonido'}
         >
           {data.settings.waveSound ? <Volume2 size={16} /> : <VolumeX size={16} />}
-          {data.settings.waveSound ? 'Olas' : 'Silencio'}
+          {data.settings.waveSound ? 'Sonido' : 'Silencio'}
         </button>
         {data.settings.waveSound && !data.settings.sound && (
           <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/30 px-3 py-1 text-xs text-white/80">
