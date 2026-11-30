@@ -8,6 +8,7 @@ import { Logo } from '../components/Sidebar';
 import { VALUE_OPTIONS } from '../content/act';
 import { addDays, dayPhase, diffDays, formatLong, isValidKey, seasonFor } from '../lib/dates';
 import { buildForest } from '../lib/forest';
+import { computeHours } from '../lib/hours';
 import { isDriveEnabled } from '../lib/googleDrive';
 import { syncAdapter } from '../lib/syncPlatform';
 import { SyncSettings } from './SyncSettings';
@@ -22,7 +23,7 @@ export function Onboarding() {
   const [values, setValues] = useState<string[]>([]);
   const [why, setWhy] = useState('');
 
-  const model = useMemo(() => buildForest(data, progress), [data, progress]);
+  const model = useMemo(() => buildForest(data, progress, computeHours(data, now)), [data, progress, now]);
 
   const finish = () => {
     const journeyStart = mode === 'antes' && isValidKey(start) && start < progress.today ? start : progress.today;
@@ -66,7 +67,7 @@ export function Onboarding() {
             <div>
               <h1 className="text-3xl font-extrabold leading-tight">Bienvenido a Bosque Sereno</h1>
               <p className="mt-3 text-muted">
-                Un espacio tranquilo para acompañarte, un día a la vez, en tu recuperación. Cada día libre planta un árbol. Cada impulso que
+                Un espacio tranquilo para acompañarte, un día a la vez, en tu recuperación. Cada 6 horas libres nace un árbol. Cada impulso que
                 surfeas hace brotar una flor. Y si un día caes, tu bosque <strong className="text-ink">no se destruye</strong>.
               </p>
               <div className="mt-5 flex items-start gap-3 rounded-2xl border border-moss/40 bg-moss/10 p-4 text-sm">

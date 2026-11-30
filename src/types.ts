@@ -20,6 +20,29 @@ export interface Settings {
   lastMilestoneCelebrated: number;
   /** Último día en que el usuario confirmó días pasados. */
   lastConfirmedThrough?: DateKey;
+  /** Respiración guiada preferida. */
+  breath: BreathSettings;
+  /** Sonido de olas durante el surf del impulso. */
+  waveSound: boolean;
+}
+
+export type BreathPatternKey = 'suspiro' | 'calma' | 'coherente' | 'cuadrada' | 'relajante' | 'personalizado';
+
+export interface BreathCustom {
+  inhala: number;
+  inhala2: number;
+  reten: number;
+  exhala: number;
+  pausa: number;
+}
+
+export interface BreathSettings {
+  pattern: BreathPatternKey;
+  custom: BreathCustom;
+  /** Minutos de respiración (0 = sin límite) */
+  minutes: number;
+  /** Tonos suaves que marcan cada fase */
+  cues: boolean;
 }
 
 export interface MorningCheck {

@@ -300,7 +300,7 @@ export function Stats() {
               tipText={(i) => `${ins.months[i].label}: ${ins.months[i].clean} días libres · ${ins.months[i].cumulative} acumulados`}
             />
           ) : (
-            <Empty>Tu primer árbol aparecerá al cerrar tu primer día libre.</Empty>
+            <Empty>Aquí verás los días libres de cada mes cuando cierres tu primer día.</Empty>
           )}
         </ChartCard>
       </div>

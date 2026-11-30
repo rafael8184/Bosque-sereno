@@ -139,6 +139,9 @@ export function Settings() {
           <Volume2 size={18} className="text-faint" />
           <Toggle on={s.sound} label="Sonidos" onChange={(v) => set((st) => (st.sound = v))} />
         </Row>
+        <Row title="Sonido de olas" text="Durante el surf del impulso, olas suaves que suben y bajan con la ola.">
+          <Toggle on={s.waveSound} label="Sonido de olas" onChange={(v) => set((st) => (st.waveSound = v))} />
+        </Row>
         <Row title="Reducir movimiento" text="Detiene las animaciones del bosque.">
           <Toggle on={s.reducedMotion} label="Reducir movimiento" onChange={(v) => set((st) => (st.reducedMotion = v))} />
         </Row>

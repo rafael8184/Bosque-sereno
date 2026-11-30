@@ -1,5 +1,5 @@
 // Funciona sin conexión: guarda la app en el iPhone. Nunca guarda datos de Google.
-const CACHE = 'bosque-sereno-v1';
+const CACHE = 'bosque-sereno-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

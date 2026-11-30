@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Brain, Check, Compass, Plus, Radar, ShieldCheck, Sparkles, Trash2, Waypoints } from 'lucide-react';
+import { ArrowRight, Brain, Check, Compass, Plus, Radar, ShieldCheck, Sparkles, Trash2, Waypoints, Wind } from 'lucide-react';
+import { Breathing } from '../components/Breathing';
 import { useStore } from '../store';
 import { useReward } from '../components/Rewards';
 import { Chip, SectionTitle, Tabs, Toggle, cx } from '../components/ui';
@@ -17,7 +18,32 @@ import { uid } from '../lib/data';
 import { formatDateTime } from '../lib/dates';
 import type { FrictionItem, HaltKey, TriggerLog } from '../types';
 
-type LabTab = 'planes' | 'disparadores' | 'friccion' | 'valores' | 'pensamientos';
+type LabTab = 'planes' | 'disparadores' | 'friccion' | 'valores' | 'pensamientos' | 'respiracion';
+
+// ---------------- Respiración (práctica en calma) ----------------
+function BreathPractice() {
+  const reward = useReward();
+  const [key, setKey] = useState(0);
+  return (
+    <div className="card flex flex-col items-center p-5 md:p-8" style={{ background: 'radial-gradient(ellipse at 50% 20%, #1d3a3a 0%, #0c1a1f 70%)' }}>
+      <Breathing
+        key={key}
+        dark
+        onDone={() => {
+          reward({ title: 'Práctica completada', subtitle: 'Entrenar en calma hace que funcione mejor en crisis.', icon: 'leaf', sound: 'commit', particles: 'leaves' });
+          setKey((k) => k + 1);
+        }}
+        heading={
+          <>
+            <div className="label !text-white/60">Práctica en calma</div>
+            <h2 className="mt-1 text-center text-2xl font-extrabold text-white">Encuentra tu ritmo</h2>
+            <p className="mt-1 text-center text-sm text-white/70">El ritmo que elijas aquí será el del modo SOS.</p>
+          </>
+        }
+      />
+    </div>
+  );
+}
 
 // ---------------- Planes Si–Entonces ----------------
 function Plans() {
@@ -535,6 +561,7 @@ export function Lab() {
           { key: 'friccion', label: 'Fricción ambiental', icon: <ShieldCheck size={16} /> },
           { key: 'valores', label: 'Brújula de valores', icon: <Compass size={16} /> },
           { key: 'pensamientos', label: 'Pensamientos trampa', icon: <Brain size={16} /> },
+          { key: 'respiracion', label: 'Respiración', icon: <Wind size={16} /> },
         ]}
       />
       {tab === 'planes' && <Plans />}
@@ -542,6 +569,7 @@ export function Lab() {
       {tab === 'friccion' && <Friction />}
       {tab === 'valores' && <Values />}
       {tab === 'pensamientos' && <Thoughts />}
+      {tab === 'respiracion' && <BreathPractice />}
     </div>
   );
 }

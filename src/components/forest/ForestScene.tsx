@@ -192,8 +192,6 @@ function Pond({ night }: { night: boolean }) {
     <g>
       <ellipse cx={POND.cx} cy={POND.cy + 4} rx={POND.rx + 10} ry={POND.ry + 8} fill="#5d7a55" opacity={0.6} />
       <ellipse cx={POND.cx} cy={POND.cy} rx={POND.rx} ry={POND.ry} fill="url(#waterGrad)" />
-      <ellipse className="water-shimmer" cx={POND.cx - 40} cy={POND.cy - 8} rx={60} ry={4} fill="#ffffff" opacity={0.4} />
-      <ellipse className="water-shimmer" style={{ animationDelay: '2s' }} cx={POND.cx + 60} cy={POND.cy + 10} rx={40} ry={3} fill="#ffffff" opacity={0.3} />
       {[
         [POND.cx - 110, POND.cy + 8],
         [POND.cx + 100, POND.cy - 6],
@@ -229,12 +227,26 @@ function Waterfall() {
       <path d="M232,440 L248,348 L280,330 L318,344 L336,440 Z" fill="#7d8279" />
       <path d="M248,348 L280,330 L318,344 L300,350 L270,346 Z" fill="#9aa096" />
       <rect x={276} y={344} width={26} height={96} fill="url(#fallGrad)" />
-      <g stroke="#ffffff" strokeWidth={2} opacity={0.75}>
-        <line className="flow" x1={282} y1={344} x2={282} y2={440} />
-        <line className="flow" style={{ animationDelay: '0.7s' }} x1={290} y1={344} x2={290} y2={440} />
-        <line className="flow" style={{ animationDelay: '1.3s' }} x1={297} y1={344} x2={297} y2={440} />
-      </g>
       <ellipse cx={290} cy={440} rx={30} ry={7} fill="#ffffff" opacity={0.55} />
+    </g>
+  );
+}
+
+function WaterfallFlow() {
+  return (
+    <g stroke="#ffffff" strokeWidth={2} opacity={0.75}>
+      <line className="flow" x1={282} y1={344} x2={282} y2={440} />
+      <line className="flow" style={{ animationDelay: '0.7s' }} x1={290} y1={344} x2={290} y2={440} />
+      <line className="flow" style={{ animationDelay: '1.3s' }} x1={297} y1={344} x2={297} y2={440} />
+    </g>
+  );
+}
+
+function PondShimmer() {
+  return (
+    <g>
+      <ellipse className="water-shimmer" cx={POND.cx - 40} cy={POND.cy - 8} rx={60} ry={4} fill="#ffffff" opacity={0.4} />
+      <ellipse className="water-shimmer" style={{ animationDelay: '2s' }} cx={POND.cx + 60} cy={POND.cy + 10} rx={40} ry={3} fill="#ffffff" opacity={0.3} />
     </g>
   );
 }
@@ -445,20 +457,20 @@ function Fog({ active }: { active: boolean }) {
   );
 }
 
-function TreeNode({ t, season, recent, onTree }: { t: TreeModel; season: Season; recent: boolean; onTree?: (t: TreeModel) => void }) {
+function TreeNode({ t, season, recent, onTree, still }: { t: TreeModel; season: Season; recent: boolean; onTree?: (t: TreeModel) => void; still?: boolean }) {
   return (
     <g
       className="tree-hit"
       transform={`translate(${t.x.toFixed(1)},${t.y.toFixed(1)}) scale(${t.scale.toFixed(3)})`}
       onClick={() => onTree?.(t)}
       role="button"
-      aria-label={`Árbol del día ${t.dayNumber}`}
+      aria-label={`Árbol número ${t.number}`}
     >
-      <title>{`Día ${t.dayNumber} de libertad`}</title>
+      <title>{`Árbol nº ${t.number} · ${t.hours} h de libertad`}</title>
       <ellipse cx={0} cy={2} rx={34} ry={6} fill="#000" opacity={0.16} />
       {t.milestone && <ellipse cx={0} cy={0} rx={46} ry={10} fill="url(#milestoneGlow)" />}
-      <g className={recent ? 'grow-in' : t.sway ? 'sway' : undefined} style={t.sway ? { animationDelay: `${-t.seed * 7}s` } : undefined}>
-        <TreeShape species={t.species} season={season} seed={t.seed} />
+      <g className={recent ? 'grow-in' : t.sway && !still ? 'sway' : undefined} style={t.sway && !still ? { animationDelay: `${-t.seed * 7}s` } : undefined}>
+        <TreeShape species={t.species} season={season} seed={t.seed} simple={t.simple} />
       </g>
     </g>
   );
@@ -476,19 +488,22 @@ function ForestSceneImpl({ model, phase, season, now, onTree, onFlower, classNam
   const nowMs = now.getTime();
   const streamWidth = (y: number) => 6 + ((y - HORIZON) / (SCENE_H - HORIZON)) * 30;
 
-  const isRecentTree = (t: TreeModel) => {
-    const at = t.record?.evening?.at;
-    return Boolean(at && nowMs - new Date(at).getTime() < RECENT_MS);
-  };
+  const isRecentTree = (t: TreeModel) => nowMs - new Date(t.bornAt).getTime() < RECENT_MS;
+  // Capas: lo quieto se dibuja una sola vez; lo animado va en capas ligeras encima
+  // (así un bosque de miles de árboles sigue fluido).
+  const staticTrees = model.trees.filter((t) => !t.sway && !isRecentTree(t));
+  const livelyTrees = model.trees.filter((t) => t.sway || isRecentTree(t));
+  const svgProps = {
+    viewBox: `0 0 ${SCENE_W} ${SCENE_H}`,
+    preserveAspectRatio: 'xMidYMid slice',
+    className: 'absolute inset-0 h-full w-full',
+  } as const;
+  const positioned = className?.includes('absolute') ? undefined : ({ position: 'relative' } as const);
 
   return (
-    <svg
-      viewBox={`0 0 ${SCENE_W} ${SCENE_H}`}
-      preserveAspectRatio="xMidYMid slice"
-      className={className}
-      role="img"
-      aria-label="Tu bosque de la tranquilidad"
-    >
+    <div className={className} style={positioned} role="img" aria-label="Tu bosque de la tranquilidad">
+      {/* Capa 1 · quieta */}
+      <svg {...svgProps}>
       <defs>
         <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={sky[0]} />
@@ -541,121 +556,112 @@ function ForestSceneImpl({ model, phase, season, now, onTree, onFlower, classNam
         </linearGradient>
       </defs>
 
-      {/* Cielo */}
-      <rect x={0} y={0} width={SCENE_W} height={HORIZON + 40} fill="url(#skyGrad)" />
-      <Stars opacity={night ? 1 : dusk ? 0.25 : 0} />
-      {has('aurora') && (night || dusk) && (
-        <g className="aurora">
-          <path d="M0,120 C300,40 520,180 800,90 C1080,10 1300,150 1600,70 L1600,170 C1300,240 1080,110 800,190 C520,270 300,140 0,220 Z" fill="url(#auroraGrad)" />
-        </g>
-      )}
-      {has('aurora') && !night && !dusk && (
-        <path d="M200,430 A600,380 0 0 1 1400,430" stroke="url(#auroraGrad)" strokeWidth={26} fill="none" opacity={0.35} />
-      )}
-
-      {/* Sol o luna */}
-      {sun.isDay ? (
-        <g>
-          <circle cx={sun.x} cy={sun.y} r={120} fill="url(#sunGlow)" />
-          <circle cx={sun.x} cy={sun.y} r={34} fill="#fff3c4" />
-        </g>
-      ) : (
-        <g>
-          <circle cx={sun.x} cy={sun.y} r={90} fill="url(#moonGlow)" />
-          <mask id="moonMask">
-            <rect x={sun.x - 40} y={sun.y - 40} width={80} height={80} fill="#fff" />
-            <circle cx={sun.x + 12} cy={sun.y - 7} r={23} fill="#000" />
-          </mask>
-          <circle cx={sun.x} cy={sun.y} r={26} fill="#eef2fb" mask="url(#moonMask)" />
-        </g>
-      )}
-
-      {/* Nubes */}
-      <Cloud x={200} y={120} s={1.2} opacity={night ? 0.15 : 0.85} delay={-20} color={night ? '#5a6a86' : '#ffffff'} />
-      <Cloud x={700} y={80} s={0.9} opacity={night ? 0.12 : 0.75} delay={-70} color={night ? '#5a6a86' : '#ffffff'} />
-      <Cloud x={1200} y={150} s={1} opacity={night ? 0.12 : 0.7} delay={-45} color={night ? '#5a6a86' : '#ffffff'} />
-
-      {/* Montañas y colinas */}
-      <Mountains snowy={has('montanas')} color={g.mountain} phaseNight={night} />
-      <path d="M0,410 C200,360 380,380 560,395 C760,410 900,360 1100,370 C1300,380 1450,350 1600,380 L1600,450 L0,450 Z" fill={g.hillFar} />
-      <path d="M0,430 C240,400 420,420 640,425 C860,430 1040,398 1260,410 C1420,418 1520,404 1600,412 L1600,460 L0,460 Z" fill={g.hillNear} />
-      {has('cascada') && <Waterfall />}
-
-      {/* Suelo */}
-      <rect x={0} y={HORIZON} width={SCENE_W} height={SCENE_H - HORIZON} fill="url(#groundGrad)" />
-      <path d={`M0,${HORIZON + 2} C400,${HORIZON - 10} 1200,${HORIZON + 14} 1600,${HORIZON}`} stroke={g.far} strokeWidth={8} fill="none" />
-      <Grass g={g} density={has('pradera') ? 140 : 60} />
-
-      {/* Agua */}
-      {has('arroyo') && (
-        <g>
-          <path d={streamD((y) => streamWidth(y) + 5)} fill="#6f8f63" opacity={0.55} />
-          <path d={streamD(streamWidth)} fill="url(#waterGrad)" />
-          <path className="flow" d={centerLineD()} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={2} fill="none" />
-        </g>
-      )}
-      {has('estanque') && <Pond night={night} />}
-      {has('puente') && has('arroyo') && <Bridge />}
-      {has('sendero') && <PathStones />}
-      {has('helechos') && <Ferns />}
-
-      {/* Árboles (del fondo al frente) */}
-      {model.trees.map((t) => (
-        <TreeNode key={t.id} t={t} season={season} recent={isRecentTree(t)} onTree={onTree} />
-      ))}
-
-      {/* Semilla del día de hoy */}
-      {model.seedling && (
-        <g transform={`translate(${model.seedling.x},${model.seedling.y}) scale(${model.seedling.scale})`}>
-          <title>La semilla de hoy: crecerá al cerrar el día</title>
-          <ellipse cx={0} cy={0} rx={18} ry={5} fill="#6b4a33" opacity={0.8} />
-          <ellipse cx={0} cy={-6} rx={28} ry={18} fill="url(#milestoneGlow)" />
-          <g className="seed-pulse">
-            <path d="M0,0 L0,-16" stroke="#5ea25a" strokeWidth={2.5} />
-            <ellipse cx={-6} cy={-16} rx={7} ry={3.5} fill="#7cc46f" transform="rotate(-25 -6 -16)" />
-            <ellipse cx={6} cy={-18} rx={7} ry={3.5} fill="#8fd67f" transform="rotate(25 6 -18)" />
+        <rect x={0} y={0} width={SCENE_W} height={HORIZON + 40} fill="url(#skyGrad)" />
+        <Stars opacity={night ? 1 : dusk ? 0.25 : 0} />
+        {has('aurora') && !night && !dusk && (
+          <path d="M200,430 A600,380 0 0 1 1400,430" stroke="url(#auroraGrad)" strokeWidth={26} fill="none" opacity={0.35} />
+        )}
+        {sun.isDay ? (
+          <g>
+            <circle cx={sun.x} cy={sun.y} r={120} fill="url(#sunGlow)" />
+            <circle cx={sun.x} cy={sun.y} r={34} fill="#fff3c4" />
           </g>
+        ) : (
+          <g>
+            <circle cx={sun.x} cy={sun.y} r={90} fill="url(#moonGlow)" />
+            <mask id="moonMask">
+              <rect x={sun.x - 40} y={sun.y - 40} width={80} height={80} fill="#fff" />
+              <circle cx={sun.x + 12} cy={sun.y - 7} r={23} fill="#000" />
+            </mask>
+            <circle cx={sun.x} cy={sun.y} r={26} fill="#eef2fb" mask="url(#moonMask)" />
+          </g>
+        )}
+        <Mountains snowy={has('montanas')} color={g.mountain} phaseNight={night} />
+        <path d="M0,410 C200,360 380,380 560,395 C760,410 900,360 1100,370 C1300,380 1450,350 1600,380 L1600,450 L0,450 Z" fill={g.hillFar} />
+        <path d="M0,430 C240,400 420,420 640,425 C860,430 1040,398 1260,410 C1420,418 1520,404 1600,412 L1600,460 L0,460 Z" fill={g.hillNear} />
+        {has('cascada') && <Waterfall />}
+        <rect x={0} y={HORIZON} width={SCENE_W} height={SCENE_H - HORIZON} fill="url(#groundGrad)" />
+        <path d={`M0,${HORIZON + 2} C400,${HORIZON - 10} 1200,${HORIZON + 14} 1600,${HORIZON}`} stroke={g.far} strokeWidth={8} fill="none" />
+        <Grass g={g} density={has('pradera') ? 140 : 60} />
+        {has('arroyo') && (
+          <g>
+            <path d={streamD((y) => streamWidth(y) + 5)} fill="#6f8f63" opacity={0.55} />
+            <path d={streamD(streamWidth)} fill="url(#waterGrad)" />
+          </g>
+        )}
+        {has('estanque') && <Pond night={night} />}
+        {has('puente') && has('arroyo') && <Bridge />}
+        {has('sendero') && <PathStones />}
+        {has('helechos') && <Ferns />}
+        {staticTrees.map((t) => (
+          <TreeNode key={t.id} t={t} season={season} recent={false} onTree={onTree} still />
+        ))}
+        {model.stones.map((s, i) => (
+          <g key={i} transform={`translate(${s.x},${s.y}) scale(${s.s})`}>
+            <title>Piedra guardiana: una barrera activa</title>
+            <ellipse cx={0} cy={0} rx={14} ry={4} fill="#000" opacity={0.18} />
+            <ellipse cx={0} cy={-5} rx={13} ry={6} fill="#8d8a80" />
+            <ellipse cx={1} cy={-14} rx={9} ry={5} fill="#a19e93" />
+            <ellipse cx={0} cy={-21} rx={6} ry={3.6} fill="#b5b2a7" />
+            <ellipse cx={-2} cy={-22} rx={2.5} ry={1.2} fill="#d6d3c9" />
+          </g>
+        ))}
+        {model.flowers.map((f) => (
+          <g key={f.id} className="tree-hit" onClick={() => onFlower?.(f)}>
+            <title>{`Ola surfeada nº ${f.index}`}</title>
+            <Flower f={f} recent={nowMs - new Date(f.urge.at).getTime() < RECENT_MS} />
+          </g>
+        ))}
+        {fauna('conejo') && <Rabbit />}
+        {fauna('ciervo') && <Deer />}
+        {fauna('zorro') && <Fox />}
+        {fauna('buho') && <Owl night={night} />}
+      </svg>
+
+      {/* Capa 2 · se mueve, pero bajo la luz del momento del día */}
+      <svg {...svgProps} style={{ pointerEvents: 'none' }}>
+        {has('aurora') && (night || dusk) && (
+          <g className="aurora">
+            <path d="M0,120 C300,40 520,180 800,90 C1080,10 1300,150 1600,70 L1600,170 C1300,240 1080,110 800,190 C520,270 300,140 0,220 Z" fill="url(#auroraGrad)" />
+          </g>
+        )}
+        <Cloud x={200} y={120} s={1.2} opacity={night ? 0.15 : 0.85} delay={-20} color={night ? '#5a6a86' : '#ffffff'} />
+        <Cloud x={700} y={80} s={0.9} opacity={night ? 0.12 : 0.75} delay={-70} color={night ? '#5a6a86' : '#ffffff'} />
+        <Cloud x={1200} y={150} s={1} opacity={night ? 0.12 : 0.7} delay={-45} color={night ? '#5a6a86' : '#ffffff'} />
+        {has('cascada') && <WaterfallFlow />}
+        {has('arroyo') && <path className="flow" d={centerLineD()} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={2} fill="none" />}
+        {has('estanque') && <PondShimmer />}
+        <g style={{ pointerEvents: 'auto' }}>
+          {livelyTrees.map((t) => (
+            <TreeNode key={t.id} t={t} season={season} recent={isRecentTree(t)} onTree={onTree} />
+          ))}
         </g>
-      )}
+        {model.seedling && (
+          <g transform={`translate(${model.seedling.x},${model.seedling.y}) scale(${model.seedling.scale})`}>
+            <title>{`El próximo árbol está creciendo (${Math.round(model.seedling.progress * 100)} %)`}</title>
+            <ellipse cx={0} cy={0} rx={18} ry={5} fill="#6b4a33" opacity={0.8} />
+            <ellipse cx={0} cy={-6} rx={28} ry={18} fill="url(#milestoneGlow)" />
+            <g className="seed-pulse">
+              <path d="M0,0 L0,-16" stroke="#5ea25a" strokeWidth={2.5} />
+              <ellipse cx={-6} cy={-16} rx={7} ry={3.5} fill="#7cc46f" transform="rotate(-25 -6 -16)" />
+              <ellipse cx={6} cy={-18} rx={7} ry={3.5} fill="#8fd67f" transform="rotate(25 6 -18)" />
+            </g>
+          </g>
+        )}
+        <Seasonal season={season} />
+      </svg>
 
-      {/* Piedras guardianas (fricción ambiental) */}
-      {model.stones.map((s, i) => (
-        <g key={i} transform={`translate(${s.x},${s.y}) scale(${s.s})`}>
-          <title>Piedra guardiana: una barrera activa</title>
-          <ellipse cx={0} cy={0} rx={14} ry={4} fill="#000" opacity={0.18} />
-          <ellipse cx={0} cy={-5} rx={13} ry={6} fill="#8d8a80" />
-          <ellipse cx={1} cy={-14} rx={9} ry={5} fill="#a19e93" />
-          <ellipse cx={0} cy={-21} rx={6} ry={3.6} fill="#b5b2a7" />
-          <ellipse cx={-2} cy={-22} rx={2.5} ry={1.2} fill="#d6d3c9" />
-        </g>
-      ))}
+      {/* Luz del momento del día (amanecer, atardecer, noche) */}
+      <div className="pointer-events-none absolute inset-0" style={{ background: tint.color, opacity: tint.opacity }} />
 
-      {/* Flores (impulsos surfeados) */}
-      {model.flowers.map((f) => (
-        <g key={f.id} className="tree-hit" onClick={() => onFlower?.(f)}>
-          <title>{`Ola surfeada nº ${f.index}`}</title>
-          <Flower f={f} recent={nowMs - new Date(f.urge.at).getTime() < RECENT_MS} />
-        </g>
-      ))}
-
-      {/* Fauna */}
-      {fauna('conejo') && <Rabbit />}
-      {fauna('ciervo') && <Deer />}
-      {fauna('zorro') && <Fox />}
-      {fauna('buho') && <Owl night={night} />}
-
-      <Seasonal season={season} />
-
-      {/* Tinte según la hora del día */}
-      <rect x={0} y={0} width={SCENE_W} height={SCENE_H} fill={tint.color} opacity={tint.opacity} pointerEvents="none" />
-
-      {/* Lo que brilla por encima del tinte */}
-      {fauna('aves') && !night && <Birds />}
-      {has('mariposas') && phase === 'dia' && <Butterflies />}
-      {fauna('luciernagas') && <Fireflies visible={night ? 1 : dusk ? 0.6 : 0} />}
-
-      <Fog active={model.fog} />
-    </svg>
+      {/* Capa 3 · lo que brilla por encima y la neblina */}
+      <svg {...svgProps} style={{ pointerEvents: 'none' }}>
+        {fauna('aves') && !night && <Birds />}
+        {has('mariposas') && phase === 'dia' && <Butterflies />}
+        {fauna('luciernagas') && <Fireflies visible={night ? 1 : dusk ? 0.6 : 0} />}
+        <Fog active={model.fog} />
+      </svg>
+    </div>
   );
 }
 

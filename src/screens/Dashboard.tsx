@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   CalendarCheck,
@@ -16,13 +16,15 @@ import {
 } from 'lucide-react';
 import { useStore } from '../store';
 import { buildForest, STAGE_LABEL, type FlowerModel, type TreeModel } from '../lib/forest';
-import { dayPhase, dayProgress, formatDateTime, formatDuration, formatLong, formatShort, greeting, PHASE_LABEL, SEASON_LABEL, seasonFor } from '../lib/dates';
+import { dayPhase, dayProgress, formatDateTime, formatTime, formatDuration, formatLong, formatShort, greeting, PHASE_LABEL, SEASON_LABEL, seasonFor } from '../lib/dates';
 import { ForestScene } from '../components/forest/ForestScene';
 import { TreeIcon } from '../components/forest/Trees';
 import { Modal, ProgressBar, cx } from '../components/ui';
 import { SPECIES_NAME } from '../content/milestones';
 import { HALT_BY_KEY } from '../content/halt';
 import { useReward } from '../components/Rewards';
+import { computeHours, HOURS_PER_TREE } from '../lib/hours';
+import { Sprout } from 'lucide-react';
 
 function StatCard({
   label,
@@ -45,7 +47,7 @@ function StatCard({
         {icon}
       </div>
       <div className="min-w-0">
-        <div className="label truncate">{label}</div>
+        <div className="label leading-tight">{label}</div>
         <div className={cx('font-extrabold leading-tight', highlight ? 'text-4xl text-moss' : 'text-3xl text-ink')}>{value}</div>
         {hint && <div className="truncate text-xs font-semibold text-faint">{hint}</div>}
       </div>
@@ -59,7 +61,42 @@ export function Dashboard() {
   const [tree, setTree] = useState<TreeModel | null>(null);
   const [flower, setFlower] = useState<FlowerModel | null>(null);
 
-  const model = useMemo(() => buildForest(data, progress), [data, progress]);
+  const hours = useMemo(() => computeHours(data, now), [data, now]);
+  const model = useMemo(() => buildForest(data, progress, hours), [data, progress, hours]);
+  const treeCount = hours.births.length;
+
+  // Celebrar los árboles nuevos (también los que crecieron mientras la app estaba cerrada)
+  const seenRef = useRef<number | null>(null);
+  useEffect(() => {
+    let seen = seenRef.current;
+    if (seen === null) {
+      try {
+        const raw = localStorage.getItem('bosque-arboles-vistos');
+        seen = raw === null ? treeCount : Number(raw);
+      } catch {
+        seen = treeCount;
+      }
+    }
+    if (treeCount > seen && !progress.fog) {
+      const n = treeCount - seen;
+      reward({
+        title: n === 1 ? 'Nació un árbol nuevo' : `Nacieron ${n} árboles nuevos`,
+        subtitle: n === 1 ? `${HOURS_PER_TREE} horas más de libertad. Ya son ${treeCount} árboles.` : `Mientras no estabas, tu bosque siguió creciendo: ${treeCount} árboles.`,
+        icon: 'leaf',
+        sound: 'commit',
+        particles: 'leaves',
+      });
+    }
+    seenRef.current = treeCount;
+    try {
+      localStorage.setItem('bosque-arboles-vistos', String(treeCount));
+    } catch {
+      /* opcional */
+    }
+  }, [treeCount, reward, progress.fog]);
+
+  const minsToNext = Math.max(0, Math.ceil((hours.nextTreeAt - now.getTime()) / 60000));
+  const nextLabel = minsToNext >= 60 ? `${Math.floor(minsToNext / 60)} h ${String(minsToNext % 60).padStart(2, '0')} min` : `${minsToNext} min`;
   const phase = dayPhase(now);
   const season = seasonFor(now, data.settings.hemisphere);
   const { progress: dayP, msLeft } = dayProgress(data.settings.dayEndsAt, now);
@@ -89,7 +126,7 @@ export function Dashboard() {
   } else if (!today?.evening && !progress.todayHasRelapse && hour >= 18) {
     primary = {
       title: 'Cierre del día',
-      text: '2 minutos de inventario para plantar y regar el árbol de hoy.',
+      text: '2 minutos de inventario para regar los árboles de hoy.',
       icon: <Moon size={22} />,
       onClick: () => go('ritual', 'noche'),
       cta: 'Cerrar mi día',
@@ -105,7 +142,7 @@ export function Dashboard() {
   } else if (!today?.evening && !progress.todayHasRelapse) {
     primary = {
       title: 'Cuando llegue la noche',
-      text: 'Cierra tu día con el inventario breve y planta tu árbol.',
+      text: 'Cierra tu día con el inventario breve y riega tus árboles.',
       icon: <Moon size={22} />,
       onClick: () => go('ritual', 'noche'),
       cta: 'Ir al cierre',
@@ -195,9 +232,9 @@ export function Dashboard() {
           )}
         </div>
         {progress.next && (
-          <div className="pointer-events-none absolute right-3 top-3 w-[180px] rounded-2xl sm:right-4 sm:top-4 sm:w-[260px] bg-black/35 px-4 py-3 text-white backdrop-blur">
-            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Próximo hito · {progress.next.days} {progress.next.days === 1 ? 'día' : 'días'}</div>
-            <div className="mt-0.5 text-xs font-bold sm:text-sm">
+          <div className="pointer-events-none absolute right-3 top-3 w-[130px] rounded-2xl px-3 py-2 sm:px-4 sm:py-3 sm:right-4 sm:top-4 sm:w-[260px] bg-black/35 px-4 py-3 text-white backdrop-blur">
+            <div className="text-[10px] font-bold uppercase tracking-wide text-white/70 sm:text-[11px] sm:tracking-[0.14em]">Próximo hito · {progress.next.days} {progress.next.days === 1 ? 'día' : 'días'}</div>
+            <div className="mt-0.5 hidden text-xs font-bold sm:block sm:text-sm">
               {progress.next.speciesName} + {progress.next.elementName}
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/20">
@@ -211,13 +248,19 @@ export function Dashboard() {
             </div>
           </div>
         )}
-        {model.trees.length === 0 && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-6 text-center">
-            <span className="rounded-full bg-black/40 px-4 py-2 text-sm font-bold text-white backdrop-blur">
-              Tu primera semilla ya está plantada. Al cerrar el día nacerá tu primer árbol.
-            </span>
+        <div className="pointer-events-none absolute bottom-3 left-3 w-[165px] rounded-2xl bg-black/35 px-3 py-2 text-white backdrop-blur sm:bottom-4 sm:left-4 sm:w-[240px]">
+          <div className="flex items-center gap-2 text-xs font-bold sm:text-sm">
+            <Sprout size={16} className="shrink-0 text-[#a7e3bb]" />
+            {`${treeCount === 0 ? 'Tu primer árbol' : 'Próximo árbol'} en ${nextLabel}`}
           </div>
-        )}
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/20">
+            <div className="h-full rounded-full bg-[#a7e3bb] transition-[width] duration-1000" style={{ width: `${Math.round(hours.nextProgress * 100)}%` }} />
+          </div>
+          <div className="mt-1 text-[11px] text-white/75">
+            {treeCount} {treeCount === 1 ? 'árbol' : 'árboles'}
+            <span className="hidden sm:inline"> · uno cada {HOURS_PER_TREE} h de libertad</span>
+          </div>
+        </div>
       </section>
 
       {/* Indicadores + SOS */}
@@ -227,10 +270,19 @@ export function Dashboard() {
           className="col-span-2 lg:col-span-1"
           label="Días en libertad"
           value={progress.totalClean}
-          hint={progress.bestStreak > 0 ? `Acumulados · mejor racha ${progress.bestStreak}` : 'Acumulados en total'}
+          hint={`${treeCount} ${treeCount === 1 ? 'árbol' : 'árboles'} en tu bosque`}
           icon={<TreePine size={24} />}
         />
-        <StatCard label="Racha actual" value={progress.currentStreak} hint={progress.currentStreak === 1 ? 'día seguido' : 'días seguidos'} icon={<Flame size={22} />} />
+        <StatCard
+          label="Racha actual"
+          value={progress.currentStreak >= 1 ? progress.currentStreak : `${Math.floor(hours.streakHours)} h`}
+          hint={
+            progress.currentStreak >= 1
+              ? `${progress.currentStreak === 1 ? 'día seguido' : 'días seguidos'}${progress.bestStreak > progress.currentStreak ? ` · mejor ${progress.bestStreak}` : ''}`
+              : 'horas seguidas'
+          }
+          icon={<Flame size={22} />}
+        />
         <StatCard
           label="Olas surfeadas"
           value={progress.surfed}
@@ -289,11 +341,15 @@ export function Dashboard() {
                 <TreeIcon species={tree.species} season={season} size={96} />
               </div>
               <div>
-                <div className="label">Día {tree.dayNumber} de libertad</div>
+                <div className="label">
+                  Árbol nº {tree.number} · {tree.hours} h de libertad
+                </div>
                 <h2 id="tree-title" className="text-2xl font-extrabold">
                   {SPECIES_NAME[tree.species]}
                 </h2>
-                <div className="text-sm text-muted">Nació el {formatLong(tree.date)}</div>
+                <div className="text-sm text-muted">
+                  Nació el {formatLong(tree.date)} a las {formatTime(tree.bornAt)}
+                </div>
               </div>
             </div>
             <div className="mt-5 flex flex-wrap gap-2 text-sm">
@@ -311,7 +367,7 @@ export function Dashboard() {
             </div>
             {tree.milestone && (
               <div className="mt-5 rounded-2xl border border-earth/40 bg-earth/10 p-4">
-                <div className="label !text-earth">Árbol hito · {tree.milestone.days} días</div>
+                <div className="label !text-earth">Árbol hito · {tree.milestone.days} {tree.milestone.days === 1 ? 'día' : 'días'} de libertad</div>
                 <div className="mt-1 font-semibold">{tree.milestone.message}</div>
               </div>
             )}

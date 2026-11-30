@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, CloudRain, Compass, Flower2, RotateCcw, Waves, Wind, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, CloudRain, Compass, Flower2, RotateCcw, Volume2, VolumeX, Waves, Wind, X } from 'lucide-react';
 import { useStore } from '../store';
 import { useReward } from '../components/Rewards';
+import { Breathing } from '../components/Breathing';
 import { StepDots, cx } from '../components/ui';
 import { HALT, HALT_BY_KEY, GENERAL_ACTIONS } from '../content/halt';
 import { DEFUSION_PHRASES } from '../content/act';
-import { play } from '../lib/sound';
+import { play, startOcean, type OceanControl } from '../lib/sound';
 import { uid } from '../lib/data';
 import type { HaltKey } from '../types';
 
-const BREATH_TOTAL = 60;
 const SURF_TOTAL = 180;
 
 /** Segundos transcurridos desde que `running` pasó a true. */
@@ -30,82 +30,20 @@ function fmt(sec: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-// ---------- Paso 1: Suspiro fisiológico ----------
-const BREATH_PHASES = [
-  { text: 'Inhala por la nariz', sub: 'llena los pulmones', dur: 2, scale: 0.86 },
-  { text: 'Un poco más', sub: 'segunda inhalación corta', dur: 1, scale: 1 },
-  { text: 'Exhala lento por la boca', sub: 'largo, como un suspiro', dur: 6, scale: 0.48 },
-  { text: 'Descansa', sub: '', dur: 1, scale: 0.48 },
-];
-const CYCLE = BREATH_PHASES.reduce((a, p) => a + p.dur, 0);
-
-function Breathing({ onDone }: { onDone: () => void }) {
-  const elapsed = useElapsed(true, 'breath');
-  const inCycle = elapsed % CYCLE;
-  let acc = 0;
-  let idx = 0;
-  for (let i = 0; i < BREATH_PHASES.length; i++) {
-    if (inCycle < acc + BREATH_PHASES[i].dur) {
-      idx = i;
-      break;
-    }
-    acc += BREATH_PHASES[i].dur;
-  }
-  const ph = BREATH_PHASES[idx];
-  const lastIdx = useRef(-1);
-  useEffect(() => {
-    if (lastIdx.current === idx) return;
-    lastIdx.current = idx;
-    if (idx === 0) play('breath-in');
-    if (idx === 2) play('breath-out');
-  }, [idx]);
-  useEffect(() => {
-    if (elapsed >= BREATH_TOTAL) onDone();
-  }, [elapsed, onDone]);
-
-  const ring = 2 * Math.PI * 160;
+// ---------- Paso 1: Respiración guiada ----------
+function BreathStep({ onDone }: { onDone: () => void }) {
   return (
-    <div className="flex flex-col items-center">
-      <div className="label !text-white/60">Paso 1 · Regulación (60 segundos)</div>
-      <h2 className="mt-2 text-2xl font-extrabold text-white md:text-3xl">Estás a salvo. Esta ola va a pasar.</h2>
-      <div className="relative my-8 grid h-[300px] w-[300px] place-items-center sm:my-10 sm:h-[360px] sm:w-[360px]">
-        <svg className="absolute inset-0" viewBox="0 0 360 360">
-          <circle cx="180" cy="180" r="160" stroke="rgb(255 255 255 / 0.1)" strokeWidth="6" fill="none" />
-          <circle
-            cx="180"
-            cy="180"
-            r="160"
-            stroke="rgb(var(--moss))"
-            strokeWidth="6"
-            fill="none"
-            strokeLinecap="round"
-            strokeDasharray={ring}
-            strokeDashoffset={ring * (1 - Math.min(1, elapsed / BREATH_TOTAL))}
-            transform="rotate(-90 180 180)"
-            style={{ transition: 'stroke-dashoffset 0.25s linear' }}
-          />
-        </svg>
-        <div
-          className="breath-circle absolute h-[234px] w-[234px] rounded-full sm:h-[280px] sm:w-[280px]"
-          style={{
-            transform: `scale(${ph.scale})`,
-            transition: `transform ${ph.dur}s ${idx === 2 ? 'cubic-bezier(.3,.1,.3,1)' : 'ease-in-out'}`,
-            background: 'radial-gradient(circle at 40% 35%, rgb(var(--moss) / 0.9), rgb(var(--moss-deep) / 0.65) 60%, rgb(var(--moss-deep) / 0.25))',
-            boxShadow: '0 0 80px rgb(var(--moss) / 0.35)',
-          }}
-        />
-        <div className="relative text-center">
-          <div className="text-2xl font-extrabold text-white drop-shadow">{ph.text}</div>
-          <div className="text-sm font-semibold text-white/75">{ph.sub}</div>
-        </div>
-      </div>
-      <div className="flex items-center gap-4 text-white/70">
-        <span className="font-mono text-lg">{fmt(BREATH_TOTAL - elapsed)}</span>
-        <button className="btn-ghost !text-white/70 hover:!bg-white/10 hover:!text-white" onClick={onDone}>
-          Ir a la ola <ArrowRight size={16} />
-        </button>
-      </div>
-    </div>
+    <Breathing
+      dark
+      onDone={onDone}
+      doneLabel="Ir a la ola"
+      heading={
+        <>
+          <div className="label !text-white/60">Paso 1 · Regulación</div>
+          <h2 className="mt-2 text-center text-2xl font-extrabold text-white md:text-3xl">Estás a salvo. Esta ola va a pasar.</h2>
+        </>
+      }
+    />
   );
 }
 
@@ -181,8 +119,23 @@ function Surf({
 }) {
   const startedAt = useMemo(() => performance.now(), [wave]);
   const elapsed = useElapsed(true, wave);
-  const { data } = useStore();
+  const { data, update } = useStore();
   const done = elapsed >= SURF_TOTAL;
+
+  // Sonido de olas que sigue la intensidad de la ola
+  const soundOn = data.settings.waveSound && data.settings.sound;
+  const ocean = useRef<OceanControl | null>(null);
+  useEffect(() => {
+    if (!soundOn) return;
+    ocean.current = startOcean();
+    return () => {
+      ocean.current?.stop();
+      ocean.current = null;
+    };
+  }, [soundOn, wave]);
+  useEffect(() => {
+    ocean.current?.setLevel(envelope(Math.min(1, elapsed / SURF_TOTAL)));
+  }, [Math.floor(elapsed)]); // eslint-disable-line react-hooks/exhaustive-deps
   const msg = messages[Math.floor(elapsed / 12) % messages.length];
   const chimed = useRef(false);
   useEffect(() => {
@@ -219,6 +172,19 @@ function Surf({
       <div className="relative mt-4 w-full overflow-hidden rounded-3xl bg-white/5">
         <Wave startedAt={startedAt} total={SURF_TOTAL} reduced={data.settings.reducedMotion} />
         <div className="absolute left-5 top-4 font-mono text-2xl font-bold text-white/90">{fmt(SURF_TOTAL - elapsed)}</div>
+        <button
+          className="absolute right-4 top-3 flex items-center gap-2 rounded-full bg-black/25 px-3 py-2 text-sm font-bold text-white/85 backdrop-blur hover:bg-black/40"
+          onClick={() => update((d) => void (d.settings.waveSound = !d.settings.waveSound))}
+          aria-label={data.settings.waveSound ? 'Silenciar las olas' : 'Activar el sonido de las olas'}
+        >
+          {data.settings.waveSound ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          {data.settings.waveSound ? 'Olas' : 'Silencio'}
+        </button>
+        {data.settings.waveSound && !data.settings.sound && (
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/30 px-3 py-1 text-xs text-white/80">
+            Los sonidos están apagados en Ajustes
+          </div>
+        )}
       </div>
 
       <div key={msg} className="mt-6 min-h-[84px] max-w-2xl text-center text-xl font-semibold leading-relaxed text-white/90 animate-fade-up">
@@ -348,6 +314,7 @@ export function SOS() {
   const { data, update, closeSOS, go, openRelapse } = useStore();
   const reward = useReward();
   const [step, setStep] = useState(0);
+  const goWave = useCallback(() => setStep(1), []);
   const [wave, setWave] = useState(1);
   const [halt, setHalt] = useState<HaltKey[]>([]);
   const [action, setAction] = useState<string | undefined>();
@@ -435,7 +402,7 @@ export function SOS() {
         </button>
       </div>
       <div className="flex flex-1 items-center justify-center px-4 pb-10 md:px-8">
-        {step === 0 && <Breathing onDone={() => setStep(1)} />}
+        {step === 0 && <BreathStep onDone={goWave} />}
         {step === 1 && (
           <Surf
             wave={wave}

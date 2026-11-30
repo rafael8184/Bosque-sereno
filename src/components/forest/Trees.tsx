@@ -10,6 +10,29 @@ interface Props {
   species: SpeciesKey;
   season: Season;
   seed: number;
+  /** Versión ligera para árboles lejanos (muchos árboles = fluidez). */
+  simple?: boolean;
+}
+
+function SimpleTree({ species, season }: Props) {
+  const f = foliage(species, season);
+  if (species === 'pino' || species === 'cipres') {
+    const narrow = species === 'cipres';
+    return (
+      <g>
+        <rect x={-4} y={-16} width={8} height={18} fill={TRUNK} />
+        <polygon points={narrow ? '0,-136 -15,-12 15,-12' : '0,-122 -40,-14 40,-14'} fill={f.main} />
+        <polygon points={narrow ? '0,-136 15,-12 4,-12' : '0,-122 40,-14 10,-14'} fill={f.dark} opacity={0.6} />
+      </g>
+    );
+  }
+  return (
+    <g>
+      <rect x={-5} y={-50} width={10} height={52} fill={TRUNK} />
+      <ellipse cx={0} cy={-84} rx={44} ry={38} fill={f.dark} />
+      <ellipse cx={-6} cy={-90} rx={36} ry={31} fill={f.main} />
+    </g>
+  );
 }
 
 /** Copos de nieve sobre la copa en invierno */
@@ -384,7 +407,7 @@ const DRAW: Record<SpeciesKey, (p: Props) => ReactElement> = {
 };
 
 export const TreeShape = memo(function TreeShape(props: Props) {
-  const Draw = DRAW[props.species];
+  const Draw = props.simple ? SimpleTree : DRAW[props.species];
   return <Draw {...props} />;
 });
 

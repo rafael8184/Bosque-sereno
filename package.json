@@ -1,7 +1,7 @@
 {
   "name": "bosque-sereno",
   "productName": "Bosque Sereno",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Bosque Sereno: acompañamiento privado para la recuperación, diseñado para mentes con TDAH.",
   "author": "Bosque Sereno",
   "license": "UNLICENSED",
@@ -19,7 +19,7 @@
     "icon": "node scripts/make-icon.mjs",
     "dist:win": "npm run build && electron-builder --win nsis portable --x64",
     "dist:dir": "npm run build && electron-builder --dir",
-    "dist:win:sin-wine": "npm run build && electron-builder --win dir portable --x64 && makensis -V2 -DVERSION=1.1.0 build/installer.nsi",
+    "dist:win:sin-wine": "npm run build && electron-builder --win dir portable --x64 && makensis -V2 -DVERSION=1.2.0 build/installer.nsi",
     "build:web": "vite build --mode web"
   },
   "build": {

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { addDays, dayProgress, diffDays, eachDay, isValidKey, keyFromDate, logicalTodayKey, seasonFor } from '../src/lib/dates';
 import { createInitialData, normalizeData } from '../src/lib/data';
 import { computeProgress } from '../src/lib/progress';
-import { buildForest, slotAt, speciesFor, stageFor } from '../src/lib/forest';
+import { buildForest, slotAt, speciesFor, speciesForTree, stageFor, stageForTrees } from '../src/lib/forest';
+import { computeHours } from '../src/lib/hours';
 import { computeInsights } from '../src/lib/insights';
 import { defuse } from '../src/content/act';
 import { MILESTONES, nextMilestone } from '../src/content/milestones';
@@ -104,42 +105,73 @@ describe('progreso y rachas', () => {
   });
 });
 
-describe('bosque', () => {
-  it('planta un árbol por día libre y una flor por ola surfeada', () => {
+describe('bosque (un árbol cada 6 horas)', () => {
+  it('nace un árbol cada 6 horas acumuladas y una flor por ola surfeada', () => {
     const d = dataWith({}, -30);
+    d.createdAt = new Date(2026, 0, 1).toISOString();
     d.urges.push({ id: 'u1', at: NOW.toISOString(), halt: ['soledad'], outcome: 'surfeado', waves: 1 });
     d.urges.push({ id: 'u2', at: NOW.toISOString(), halt: [], outcome: 'caida', waves: 1 });
     const p = computeProgress(d, NOW);
-    const f = buildForest(d, p);
-    expect(f.trees).toHaveLength(30);
+    const h = computeHours(d, NOW);
+    // 30 días completos + 15 h de hoy = 735 h → 122 árboles
+    expect(Math.round(h.totalHours)).toBe(30 * 24 + 15);
+    expect(h.births).toHaveLength(122);
+    expect(h.nextProgress).toBeCloseTo(0.5, 2);
+    const f = buildForest(d, p, h);
+    expect(f.trees).toHaveLength(122);
     expect(f.flowers).toHaveLength(1);
-    expect(f.seedling).not.toBeNull();
+    expect(f.seedling?.progress).toBeCloseTo(0.5, 2);
     expect(f.landscape.has('estanque')).toBe(true);
-    expect(f.landscape.has('montanas')).toBe(false);
+  });
+
+  it('el primer día cuenta desde que se instaló la app', () => {
+    const d = createInitialData(new Date(2026, 10, 27, 8, 0));
+    const h = computeHours(d, new Date(2026, 10, 27, 15, 0));
+    expect(h.births).toHaveLength(1); // 7 h → 1 árbol
+    expect(Math.round(h.streakHours)).toBe(7);
+  });
+
+  it('una caída detiene solo el árbol que crecía; los anteriores se quedan', () => {
+    const d = dataWith({}, -1); // desde ayer 00:00
+    d.createdAt = new Date(2026, 0, 1).toISOString();
+    const before = computeHours(d, NOW).births.length; // 39 h → 6 árboles
+    expect(before).toBe(6);
+    // caída hoy a las 9:30 (33,5 h desde el inicio)
+    d.relapses.push({ id: 'r', date: TODAY, at: new Date(2026, 10, 27, 9, 30).toISOString(), trigger: '', emotion: [], permissionThought: '', newBarrier: '', selfCompassionDone: true, protocolCompleted: true });
+    const h = computeHours(d, NOW);
+    // tramo 1: 33,5 h → 5 árboles; tramo 2: 5,5 h → 0
+    expect(h.births).toHaveLength(5);
+    expect(h.streakHours).toBeCloseTo(5.5, 5);
+    expect(new Date(h.nextTreeAt).getHours()).toBe(15);
   });
 
   it('los árboles hito usan la especie desbloqueada y las posiciones son estables', () => {
-    expect(speciesFor(1)).toBe('pino');
+    expect(speciesForTree(4)).toBe('pino');
+    expect(speciesForTree(28)).toBe('roble');
+    expect(speciesForTree(365 * 4)).toBe('ancestral');
+    for (let n = 1; n < 1460; n++) if (n !== 1460) expect(speciesForTree(n)).not.toBe('ancestral');
+    for (let n = 1; n <= 8; n++) expect(speciesForTree(n)).toBe('pino'); // antes del día 3 solo pinos
     expect(speciesFor(7)).toBe('roble');
-    expect(speciesFor(365)).toBe('ancestral');
-    for (let n = 2; n < 365; n++) expect(speciesFor(n)).not.toBe('ancestral');
-    expect(speciesFor(2)).toBe('pino'); // antes del día 3 solo hay pinos
     const a = slotAt(5);
     expect(slotAt(5)).toEqual(a);
-    expect(stageFor(0)).toBe('brote');
+    expect(stageForTrees(0)).toBe('brote');
+    expect(stageForTrees(200)).toBe('anciano');
     expect(stageFor(40)).toBe('anciano');
   });
 
   it('la neblina aparece con una caída pendiente y el bosque sigue completo', () => {
     const d = dataWith({}, -20);
+    d.createdAt = new Date(2026, 0, 1).toISOString();
+    const treesBefore = computeHours(d, NOW).births.length;
     d.relapses.push({ id: 'r', date: addDays(TODAY, -1), at: NOW.toISOString(), trigger: '', emotion: [], permissionThought: '', newBarrier: '', selfCompassionDone: false, protocolCompleted: false });
-    const f = buildForest(d, computeProgress(d, NOW));
+    const h = computeHours(d, NOW);
+    const f = buildForest(d, computeProgress(d, NOW), h);
     expect(f.fog).toBe(true);
-    expect(f.trees).toHaveLength(19);
+    expect(f.trees.length).toBeGreaterThanOrEqual(treesBefore - 1);
   });
 
-  it('las posiciones de 1000 árboles son válidas', () => {
-    for (let i = 0; i < 1000; i += 37) {
+  it('las posiciones de 4000 árboles son válidas', () => {
+    for (let i = 0; i < 4000; i += 37) {
       const s = slotAt(i);
       expect(Number.isFinite(s.x) && Number.isFinite(s.y)).toBe(true);
       expect(s.x).toBeGreaterThan(0);

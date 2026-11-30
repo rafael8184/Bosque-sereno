@@ -1,4 +1,4 @@
-import type { AppData, FrictionItem, HaltKey, Settings, StepJournal } from '../types';
+import type { AppData, BreathPatternKey, BreathSettings, FrictionItem, HaltKey, Settings, StepJournal } from '../types';
 import { FRICTION_DEFAULTS } from '../content/habits';
 import { isValidKey, logicalTodayKey } from './dates';
 
@@ -21,6 +21,34 @@ export function defaultSettings(): Settings {
     dayEndsAt: 0,
     pin: null,
     lastMilestoneCelebrated: 0,
+    breath: defaultBreath(),
+    waveSound: true,
+  };
+}
+
+export function defaultBreath(): BreathSettings {
+  return { pattern: 'suspiro', custom: { inhala: 4, inhala2: 0, reten: 2, exhala: 6, pausa: 1 }, minutes: 1, cues: true };
+}
+
+const BREATH_KEYS: BreathPatternKey[] = ['suspiro', 'calma', 'coherente', 'cuadrada', 'relajante', 'personalizado'];
+const clampN = (v: unknown, min: number, max: number, def: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 2) / 2)) : def;
+
+function normalizeBreath(v: unknown): BreathSettings {
+  const d = defaultBreath();
+  if (!isObj(v)) return d;
+  const c = isObj(v.custom) ? v.custom : {};
+  return {
+    pattern: BREATH_KEYS.includes(v.pattern as BreathPatternKey) ? (v.pattern as BreathPatternKey) : d.pattern,
+    custom: {
+      inhala: clampN(c.inhala, 1, 10, d.custom.inhala),
+      inhala2: clampN(c.inhala2, 0, 3, d.custom.inhala2),
+      reten: clampN(c.reten, 0, 15, d.custom.reten),
+      exhala: clampN(c.exhala, 2, 15, d.custom.exhala),
+      pausa: clampN(c.pausa, 0, 10, d.custom.pausa),
+    },
+    minutes: [0, 1, 2, 3, 5, 10].includes(v.minutes as number) ? (v.minutes as number) : d.minutes,
+    cues: v.cues !== false,
   };
 }
 
@@ -80,6 +108,8 @@ export function normalizeData(input: unknown): AppData {
         : null,
     lastMilestoneCelebrated: typeof s.lastMilestoneCelebrated === 'number' ? s.lastMilestoneCelebrated : 0,
     lastConfirmedThrough: isValidKey(s.lastConfirmedThrough) ? s.lastConfirmedThrough : undefined,
+    breath: normalizeBreath(s.breath),
+    waveSound: s.waveSound !== false,
   };
 
   const days: AppData['days'] = {};

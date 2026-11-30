@@ -10,8 +10,8 @@ Hay dos opciones; elige **una**:
 
 | Archivo | Qué hace |
 |---|---|
-| `Bosque-Sereno-Instalador-1.1.0.exe` | **Recomendado.** Doble clic → *Siguiente* → *Instalar* → *Terminar*. Crea un acceso directo **"Bosque Sereno"** en el Escritorio y en el menú Inicio. No pide permisos de administrador. |
-| `Bosque-Sereno-Portable-1.1.0.exe` | Sin instalar: doble clic y se abre. Puedes guardarlo en el Escritorio o en una memoria USB. |
+| `Bosque-Sereno-Instalador-1.2.0.exe` | **Recomendado.** Doble clic → *Siguiente* → *Instalar* → *Terminar*. Crea un acceso directo **"Bosque Sereno"** en el Escritorio y en el menú Inicio. No pide permisos de administrador. |
+| `Bosque-Sereno-Portable-1.2.0.exe` | Sin instalar: doble clic y se abre. Puedes guardarlo en el Escritorio o en una memoria USB. |
 
 **Aviso de Windows SmartScreen:** como la app no tiene firma digital comercial, la primera vez Windows puede mostrar *"Windows protegió su PC"*. Pulsa **Más información → Ejecutar de todas formas**. Solo ocurre la primera vez.
 
@@ -19,7 +19,7 @@ Para desinstalar: *Configuración → Aplicaciones → Bosque Sereno → Desinst
 
 ## Qué incluye
 
-- **Mi Bosque:** cada día libre planta un árbol (con fecha e historia; haz clic en cualquiera). Cada impulso surfeado hace brotar una flor y atrae fauna. Ciclo día/noche y estaciones reales. Hitos a los 1, 3, 7, 14, 21, 30, 60, 90, 180 y 365 días acumulados.
+- **Mi Bosque:** cada 6 horas de libertad nace un árbol (con fecha e historia; haz clic en cualquiera). Cada impulso surfeado hace brotar una flor y atrae fauna. Ciclo día/noche y estaciones reales. Hitos a los 1, 3, 7, 14, 21, 30, 60, 90, 180 y 365 días acumulados.
 - **SOS (botón siempre visible o tecla F1):** suspiro fisiológico (60 s) → surf del impulso (3 min) con frases de defusión y tus valores → escáner HALT+ y acción sustituta.
 - **Ritual Solo por Hoy:** compromiso matutino (1 min) e inventario nocturno del Paso 10 (2 min).
 - **Laboratorio de Hábitos:** planes *Si–Entonces*, registro de disparadores, fricción ambiental, Brújula de valores y pensamientos trampa.

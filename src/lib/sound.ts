@@ -150,3 +150,96 @@ export function play(kind: SoundKind) {
     // El audio nunca debe romper la app.
   }
 }
+
+/** Tono breve y suave que marca el inicio de cada fase de la respiración. */
+export function breathCue(kind: 'inhala' | 'inhala2' | 'reten' | 'exhala' | 'pausa', secs: number) {
+  if (!enabled || volume <= 0) return;
+  try {
+    const d = Math.max(0.8, Math.min(secs, 6));
+    if (kind === 'inhala') swell(220, 330, d);
+    else if (kind === 'inhala2') swell(330, 392, Math.min(d, 1.2));
+    else if (kind === 'exhala') swell(330, 196, d);
+    else bell(kind === 'reten' ? 523.25 : 392, 0, 1.1, 0.12);
+  } catch {
+    /* nunca romper la app por el audio */
+  }
+}
+
+export interface OceanControl {
+  setLevel(level: number): void;
+  stop(): void;
+}
+
+/**
+ * Sonido de olas generado en tiempo real (ruido filtrado con un vaivén lento de ~8 s).
+ * `setLevel` (0..1) sigue la intensidad de la ola del impulso: crece, llega a la cresta y se calma.
+ */
+export function startOcean(): OceanControl | null {
+  if (!enabled || volume <= 0) return null;
+  const c = audio();
+  if (!c || !master) return null;
+  try {
+    const len = c.sampleRate * 4;
+    const buffer = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buffer.getChannelData(ch);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; // ruido marrón: grave y suave
+        data[i] = last * 3.5;
+      }
+    }
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const filter = c.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 600;
+    filter.Q.value = 0.4;
+    const swellGain = c.createGain();
+    swellGain.gain.value = 0;
+    const lfo = c.createOscillator();
+    lfo.frequency.value = 0.125;
+    const lfoDepth = c.createGain();
+    lfoDepth.gain.value = 0.1;
+    lfo.connect(lfoDepth);
+    lfoDepth.connect(swellGain.gain);
+    src.connect(filter);
+    filter.connect(swellGain);
+    swellGain.connect(master);
+    const t = c.currentTime;
+    swellGain.gain.setValueAtTime(0, t);
+    swellGain.gain.linearRampToValueAtTime(0.25, t + 2.5);
+    src.start();
+    lfo.start();
+    let stopped = false;
+    return {
+      setLevel(level) {
+        if (stopped) return;
+        const l = Math.min(1, Math.max(0, level));
+        const now = c.currentTime;
+        swellGain.gain.setTargetAtTime(0.14 + 0.32 * l, now, 1.5);
+        lfoDepth.gain.setTargetAtTime(0.06 + 0.14 * l, now, 1.5);
+        filter.frequency.setTargetAtTime(380 + 900 * l, now, 1.5);
+      },
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        const now = c.currentTime;
+        swellGain.gain.cancelScheduledValues(now);
+        swellGain.gain.setTargetAtTime(0, now, 0.5);
+        window.setTimeout(() => {
+          try {
+            src.stop();
+            lfo.stop();
+            swellGain.disconnect();
+          } catch {
+            /* ya detenido */
+          }
+        }, 2500);
+      },
+    };
+  } catch {
+    return null;
+  }
+}

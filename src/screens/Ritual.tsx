@@ -201,7 +201,7 @@ function Evening() {
       isClean
         ? {
             title: existing ? 'Inventario actualizado' : 'Regaste tu bosque',
-            subtitle: existing ? 'Tu árbol de hoy sigue firme.' : `Nació el árbol del día ${progress.totalClean + (progress.todayClosedClean ? 0 : 1)}.`,
+            subtitle: existing ? 'Tus árboles de hoy siguen firmes.' : 'Los árboles que nacieron hoy quedaron regados.',
             icon: 'drop',
             sound: 'water',
             particles: 'drops',
@@ -218,7 +218,7 @@ function Evening() {
         </div>
         <h2 className="text-2xl font-extrabold">{existing.clean ? 'Día cerrado en libertad' : 'Inventario del día guardado'}</h2>
         <p className="mt-2 text-muted">
-          {existing.clean ? 'Tu árbol de hoy fue plantado y regado.' : 'Mañana es un día nuevo. Solo por hoy.'}
+          {existing.clean ? 'Los árboles de hoy quedaron regados.' : 'Mañana es un día nuevo. Solo por hoy.'}
         </p>
         <div className="mx-auto mt-6 grid max-w-lg gap-3 text-left">
           {existing.wentWell && (
@@ -268,7 +268,7 @@ function Evening() {
               >
                 <Leaf className="mb-3 text-moss" size={28} />
                 <div className="text-lg font-extrabold">Día libre</div>
-                <div className="text-sm text-muted">Planta el árbol de hoy</div>
+                <div className="text-sm text-muted">Riega los árboles de hoy</div>
               </button>
               <button
                 className="rounded-2xl border border-line bg-surface2/60 p-6 text-left transition hover:border-mist/60"

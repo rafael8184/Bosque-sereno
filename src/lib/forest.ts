@@ -1,5 +1,7 @@
 import type { AppData, DateKey, DayRecord, UrgeEvent } from '../types';
 import type { Progress } from './progress';
+import { HOURS_PER_TREE, type HoursInfo } from './hours';
+import { logicalTodayKey } from './dates';
 import {
   FAUNA,
   MILESTONES,
@@ -26,8 +28,18 @@ export const STAGE_LABEL: Record<TreeStage, string> = {
 
 export interface TreeModel {
   id: string;
+  /** Día (lógico) en que nació */
   date: DateKey;
+  /** Número de árbol (1, 2, 3…) */
+  number: number;
+  /** Momento exacto de nacimiento (ISO) */
+  bornAt: string;
+  /** Horas de libertad acumuladas al nacer */
+  hours: number;
+  /** Día de libertad al que pertenece (1 = primeras 24 h) */
   dayNumber: number;
+  /** Árboles lejanos se dibujan simplificados (rendimiento) */
+  simple: boolean;
   species: SpeciesKey;
   x: number;
   y: number;
@@ -55,7 +67,7 @@ export interface FlowerModel {
 
 export interface ForestModel {
   trees: TreeModel[];
-  seedling: { x: number; y: number; scale: number } | null;
+  seedling: { x: number; y: number; scale: number; progress: number; nextAt: number } | null;
   flowers: FlowerModel[];
   landscape: Set<LandscapeKey>;
   fauna: Set<FaunaUnlock['key']>;
@@ -228,6 +240,33 @@ export function speciesFor(dayNumber: number): SpeciesKey {
   return 'pino';
 }
 
+/** Especie del árbol nº n (4 árboles por día de libertad). */
+export function speciesForTree(n: number): SpeciesKey {
+  const day = Math.max(1, Math.ceil(n / 4));
+  if (n % 4 === 0) {
+    const m = milestoneForDay(n / 4);
+    if (m) return m.species;
+  }
+  const pool = MILESTONES.filter((x) => x.days <= day && x.species !== 'ancestral').map((x) => x.species);
+  const weighted = pool.map((sp) => ({ sp, w: SPECIES_WEIGHT[sp] ?? 1 }));
+  const total = weighted.reduce((a, b) => a + b.w, 0);
+  let r = hash(n * 7919 + 13) * total;
+  for (const { sp, w } of weighted) {
+    r -= w;
+    if (r <= 0) return sp;
+  }
+  return 'pino';
+}
+
+/** Etapa según cuántos árboles nacieron después (4 por día). */
+export function stageForTrees(ageTrees: number): TreeStage {
+  if (ageTrees <= 1) return 'brote';
+  if (ageTrees <= 8) return 'joven';
+  if (ageTrees <= 24) return 'adulto';
+  if (ageTrees <= 116) return 'maduro';
+  return 'anciano';
+}
+
 export function stageFor(age: number): TreeStage {
   if (age <= 0) return 'brote';
   if (age <= 2) return 'joven';
@@ -269,24 +308,30 @@ function flowerPosition(i: number) {
 }
 
 // ---------- modelo completo ----------
-export function buildForest(data: AppData, progress: Progress): ForestModel {
-  const total = progress.totalClean;
-  const trees: TreeModel[] = progress.cleanDays.map((date, i) => {
-    const dayNumber = i + 1;
+export function buildForest(data: AppData, progress: Progress, hours: HoursInfo): ForestModel {
+  const total = hours.births.length;
+  const trees: TreeModel[] = hours.births.map((born, i) => {
+    const number = i + 1;
     const slot = slotAt(i);
+    const bornDate = new Date(born);
+    const date = logicalTodayKey(data.settings.dayEndsAt, bornDate);
     const record = data.days[date];
-    const age = total - dayNumber;
-    const stage = stageFor(age);
+    const age = total - number;
+    const stage = stageForTrees(age);
     const watered = Boolean(record?.evening?.clean);
-    const milestone = milestoneForDay(dayNumber);
+    const milestone = number % 4 === 0 ? milestoneForDay(number / 4) : null;
     let scale = depthScale(slot.y) * STAGE_SCALE[stage] * (watered ? 1.06 : 1);
     if (milestone) scale *= 1.12;
     if (milestone?.species === 'ancestral') scale *= 1.25;
     return {
-      id: `tree-${date}`,
+      id: `tree-${number}`,
       date,
-      dayNumber,
-      species: speciesFor(dayNumber),
+      number,
+      bornAt: bornDate.toISOString(),
+      hours: number * HOURS_PER_TREE,
+      dayNumber: Math.ceil(number / 4),
+      simple: slot.y < 446,
+      species: speciesForTree(number),
       x: slot.x,
       y: slot.y,
       scale,
@@ -296,7 +341,7 @@ export function buildForest(data: AppData, progress: Progress): ForestModel {
       committed: Boolean(record?.morning?.committed),
       milestone,
       record,
-      seed: hash(dayNumber),
+      seed: hash(number),
       sway: false,
     };
   });
@@ -311,11 +356,15 @@ export function buildForest(data: AppData, progress: Progress): ForestModel {
   // Orden de dibujo: del fondo hacia el frente.
   trees.sort((a, b) => a.y - b.y || a.x - b.x);
 
-  let seedling: ForestModel['seedling'] = null;
-  if (!progress.todayClosedClean && !progress.todayHasRelapse) {
-    const slot = slotAt(progress.cleanDays.length);
-    seedling = { x: slot.x, y: slot.y, scale: depthScale(slot.y) };
-  }
+  // El árbol que está creciendo ahora mismo
+  const nextSlot = slotAt(total);
+  const seedling: ForestModel['seedling'] = {
+    x: nextSlot.x,
+    y: nextSlot.y,
+    scale: depthScale(nextSlot.y) * (0.55 + 0.6 * hours.nextProgress),
+    progress: hours.nextProgress,
+    nextAt: hours.nextTreeAt,
+  };
 
   const surfed = data.urges.filter((u) => u.outcome === 'surfeado').sort((a, b) => (a.at < b.at ? -1 : 1));
   const flowers: FlowerModel[] = surfed.map((urge, i) => {
